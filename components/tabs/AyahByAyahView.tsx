@@ -234,6 +234,7 @@ const AyahByAyahView: React.FC<AyahByAyahViewProps> = ({
                         <div className="max-w-xl mx-auto flex items-center justify-between">
                             <BackButton 
                                 onClick={onClose}
+                                relative
                                 className="w-12 h-12 rounded-full bg-[var(--card-text-muted)]/5 hover:bg-[var(--card-text-muted)]/10 text-[var(--card-text-muted)] flex items-center justify-center transition-all shadow-sm backdrop-blur-md"
                             />
                             

@@ -10,7 +10,6 @@ interface HomeTabProps {
     setIsTabBarVisible: (visible: boolean) => void;
     onOpenPrayerTimes?: () => void;
     onOpenProfile?: () => void;
-    onOpenThemes?: () => void;
     onOpenSearch?: () => void;
 }
 import { getPrayerTimes } from '../../services/prayerTimeService';
@@ -22,10 +21,11 @@ import { FinderSearch } from '../ui/FinderSearch';
 import { QuranIcon, TasbihIcon, DuasIcon } from '../icons/TabIcons'; 
 import { useTranslation, toArabicNumerals, useNumberFormatter } from '../../translations';
 import { QuickActions } from '../home/QuickActions';
-import { Plus, BookOpen, Calendar as CalendarIcon, Star, Sunrise, Sun, Sunset, Moon, Clock, Radio, Play, Pause, Activity, Sparkles, Navigation, Instagram, Youtube, Twitter, Share2, Check, X, RefreshCw, Zap, Link, ExternalLink, HelpCircle, Laptop, Download, ShieldCheck, Copy, BookHeart, Target, Compass, BookOpen as BookOpenIcon, Search, Map, Heart, MapPin, Settings as SettingsIcon, Settings2, Info, Star as StarFull, ChevronLeft, ChevronRight, User, Quote, Layout, Palette, Edit3, MoveUp, MoveDown, Eye, EyeOff, Bell, ListTodo, Volume2, Award, Flame, Headphones, History } from 'lucide-react';
+import { Plus, BookOpen, Calendar as CalendarIcon, Star, Sunrise, Sun, Sunset, Moon, Clock, Radio, Play, Pause, Activity, Sparkles, Navigation, Instagram, Youtube, Twitter, Share2, Check, X, RefreshCw, Zap, Link, ExternalLink, HelpCircle, Laptop, Download, ShieldCheck, Copy, BookHeart, Target, Compass, BookOpen as BookOpenIcon, Search, Map, Heart, MapPin, Settings as SettingsIcon, Settings2, Info, Star as StarFull, ChevronLeft, ChevronRight, User, Quote, Layout, Palette, Edit3, MoveUp, MoveDown, Eye, EyeOff, Bell, ListTodo, Volume2, Award, Flame, Headphones, History, LayoutGrid } from 'lucide-react';
 import { EditableWidget } from '../home/EditableWidget';
 import ArabChroniclesTab from './ArabChroniclesTab';
 import { HomeHeader } from '../home/HomeHeader';
+import { NearestMosqueWidget } from '../home/NearestMosqueWidget';
 import AsmaulHusnaTab from './AsmaulHusnaTab';
 import QuranRadioTab from './QuranRadioTab';
 import SettingsTab from './SettingsTab';
@@ -39,6 +39,7 @@ import HadithSearchTab from './HadithSearchTab';
 import IstikharaTab from './IstikharaTab';
 import TafsirTab from './TafsirTab';
 import TafsirBooksTab from './TafsirBooksTab';
+import { SeniorModeTab } from './SeniorModeTab';
 import BackButton from '../ui/BackButton';
 import TiltCard from '../ui/TiltCard';
 import Toast from '../ui/Toast';
@@ -81,6 +82,81 @@ const STAT_TEXT_CLASSES: Record<string, string> = {
     amber: 'text-amber-400'
 };
 
+const HadithLiquidBackground: React.FC = () => {
+    return (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+            {/* Liquid Blob 1 - Indigo */}
+            <motion.div
+                animate={{
+                    x: [0, 40, -20, 0],
+                    y: [0, -30, 20, 0],
+                    scale: [1, 1.25, 0.8, 1],
+                    rotate: [0, 120, 240, 360],
+                }}
+                transition={{
+                    duration: 14,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                }}
+                className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-indigo-500/20 dark:bg-indigo-500/15 blur-[35px]"
+            />
+            
+            {/* Liquid Blob 2 - Purple */}
+            <motion.div
+                animate={{
+                    x: [0, -35, 30, 0],
+                    y: [0, 45, -25, 0],
+                    scale: [1, 0.85, 1.2, 1],
+                    rotate: [360, 240, 120, 0],
+                }}
+                transition={{
+                    duration: 16,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                }}
+                className="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-purple-500/20 dark:bg-purple-500/15 blur-[40px]"
+            />
+
+            {/* Liquid Blob 3 - Amber (spiritual gold) */}
+            <motion.div
+                animate={{
+                    x: [0, 25, -15, 0],
+                    y: [0, 20, -30, 0],
+                    scale: [0.9, 1.15, 0.95, 0.9],
+                    rotate: [0, 90, 180, 270],
+                }}
+                transition={{
+                    duration: 12,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                }}
+                className="absolute top-[30%] left-[25%] w-36 h-36 rounded-full bg-amber-500/15 dark:bg-amber-500/10 blur-[30px]"
+            />
+
+            {/* Liquid Blob 4 - Soft Emerald */}
+            <motion.div
+                animate={{
+                    x: [0, -20, 25, 0],
+                    y: [0, -25, 15, 0],
+                    scale: [0.95, 1.1, 0.85, 0.95],
+                }}
+                transition={{
+                    duration: 18,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                }}
+                className="absolute bottom-[20%] right-[15%] w-40 h-40 rounded-full bg-emerald-500/12 dark:bg-emerald-500/8 blur-[32px]"
+            />
+            
+            {/* Subtle light streak / aura reflection */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/5 via-transparent to-amber-500/5 mix-blend-overlay pointer-events-none" />
+            
+            {/* Specular glass highlight overlay */}
+            <div className="absolute inset-0 bg-white/[0.02] dark:bg-black/[0.05] pointer-events-none" />
+        </div>
+    );
+};
+
 const GlassCard: React.FC<{ 
     children: React.ReactNode, 
     className?: string, 
@@ -89,16 +165,83 @@ const GlassCard: React.FC<{
     backgroundUrl?: string,
     accentColor?: string,
     styleTheme?: string
-}> = ({ children, className = '', onClick, backgroundUrl, accentColor, settings }) => {
+}> = ({ children, className = '', onClick, backgroundUrl, accentColor, settings, styleTheme }) => {
+    const effectiveStyle = (styleTheme && styleTheme !== 'default') ? styleTheme : (settings.globalWidgetStyle || 'glass');
+
+    const cardStyles: Record<string, { bg: string, border: string, shadow: string }> = {
+        glass: { bg: 'bg-white/10 dark:bg-black/25 backdrop-blur-[35px]', border: 'border border-white/30 dark:border-white/[0.08]', shadow: 'shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)]' },
+        neon: { bg: 'bg-[#111] backdrop-blur-md', border: 'border border-[var(--theme-accent)]/30 ring-1 ring-[var(--theme-accent)]/20', shadow: 'shadow-[0_0_40px_var(--theme-accent-glow)]' },
+        monochrome: { bg: 'bg-gray-50 dark:bg-zinc-900', border: 'border border-zinc-200 dark:border-zinc-800', shadow: 'shadow-sm' },
+        minimalist: { bg: 'bg-transparent', border: 'border border-zinc-200/50 dark:border-zinc-800/50', shadow: '' },
+        midnight: { bg: 'bg-zinc-950', border: 'border border-zinc-800', shadow: 'shadow-2xl' },
+        sunset: { bg: 'bg-gradient-to-br from-orange-500/10 via-rose-500/10 to-purple-500/10', border: 'border border-orange-500/20', shadow: 'shadow-lg' },
+        bordered: { bg: 'bg-transparent', border: 'border-2 border-zinc-200 dark:border-zinc-800', shadow: '' },
+        siri: { bg: 'bg-black/90 dark:bg-black/95 backdrop-blur-[45px]', border: 'border border-white/12 dark:border-white/[0.06]', shadow: 'shadow-[0_20px_50px_rgba(0,0,0,0.8)]' }
+    };
+    const s = cardStyles[effectiveStyle] || cardStyles.glass;
+
     return (
         <motion.div 
             whileHover={onClick ? { y: -2, scale: 1.01 } : {}}
             whileTap={onClick ? { scale: 0.98 } : {}}
             onClick={onClick}
-            className={`relative overflow-hidden transition-all duration-300 ${onClick ? 'cursor-pointer' : ''} border border-white/30 dark:border-white/[0.08] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] rounded-[2.5rem] text-[var(--card-text)] ${className}`}
+            className={`relative overflow-hidden transition-all duration-300 ${onClick ? 'cursor-pointer' : ''} ${s.bg} ${s.border} ${s.shadow} rounded-[2.5rem] text-[var(--card-text)] ${className}`}
         >
-            {/* Highly-realistic Liquid Glass frosted specular reflections */}
-            {!settings.isSeniorMode && (
+            {/* Highly-realistic Liquid Glass frosted specular reflections / Siri Ambient Glow */}
+            {effectiveStyle === 'siri' && !settings.isSeniorMode && (
+                <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-[2.5rem] z-0 opacity-40">
+                    {/* Siri Vibrant Red Blob */}
+                    {!settings.reducedMotion && (
+                        <motion.div
+                            animate={{
+                                x: [-20, 20, -10, -20],
+                                y: [-20, 15, -25, -20],
+                                scale: [1, 1.25, 0.9, 1],
+                            }}
+                            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute -right-6 -top-6 w-36 h-36 rounded-full bg-[#EA4335]/20 blur-[25px]"
+                        />
+                    )}
+                    {/* Siri Vibrant Green Blob */}
+                    {!settings.reducedMotion && (
+                        <motion.div
+                            animate={{
+                                x: [20, -15, 15, 20],
+                                y: [15, -20, 20, 15],
+                                scale: [0.9, 1.2, 0.95, 0.9],
+                            }}
+                            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute -left-8 -bottom-8 w-36 h-36 rounded-full bg-[#34A853]/15 blur-[25px]"
+                        />
+                    )}
+                    {/* Siri Vibrant Blue Blob */}
+                    {!settings.reducedMotion && (
+                        <motion.div
+                            animate={{
+                                x: [-25, 15, -15, -25],
+                                y: [20, -15, 15, 20],
+                                scale: [0.95, 1.15, 0.9, 0.95],
+                            }}
+                            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-[#4285F4]/20 blur-[25px]"
+                        />
+                    )}
+                    {/* Siri Vibrant Yellow Blob */}
+                    {!settings.reducedMotion && (
+                        <motion.div
+                            animate={{
+                                x: [15, -20, 10, 15],
+                                y: [-15, 10, -10, -15],
+                                scale: [1.1, 0.9, 1.15, 1.1],
+                            }}
+                            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute -left-6 -top-6 w-36 h-36 rounded-full bg-[#FBBC05]/15 blur-[25px]"
+                        />
+                    )}
+                </div>
+            )}
+
+            {effectiveStyle !== 'siri' && !settings.isSeniorMode && (
                 <>
                     <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none -z-10" />
                     <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] -z-10" />
@@ -177,28 +320,152 @@ const AppLogo: React.FC<{ style: 'modern' | 'classic' | 'geometric' | 'abstract'
 
 const ElegantSectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; accentColor?: string }> = ({ icon, title, subtitle, accentColor = 'var(--theme-accent)' }) => {
     return (
-        <div className="flex items-center justify-between w-full px-2 mb-1.5 select-none" dir="rtl">
+        <div className="flex items-center justify-between w-full px-2 mb-2 select-none" dir="rtl">
             <div className="flex items-center gap-3">
                 {/* Accent Point with Ripple effect */}
                 <div className="relative flex items-center justify-center shrink-0">
                     <span className="absolute inline-flex h-4 w-4 rounded-full opacity-35 animate-ping" style={{ backgroundColor: accentColor }}></span>
-                    <div className="relative w-8.5 h-8.5 rounded-[12px] bg-white/40 dark:bg-white/[0.03] backdrop-blur-md border border-white/40 dark:border-white/[0.06] flex items-center justify-center text-gray-700 dark:text-zinc-300 shadow-[0_4px_12px_rgba(0,0,0,0.04)]">
+                    <div className="relative w-8.5 h-8.5 rounded-[12px] bg-white/5 dark:bg-black/25 backdrop-blur-md border border-white/[0.08] dark:border-white/[0.06] flex items-center justify-center text-zinc-300 shadow-[0_4px_12px_rgba(0,0,0,0.15)]">
                         {icon}
                     </div>
                 </div>
                 <div className="flex flex-col text-right">
-                    <h2 className="text-xs font-black text-gray-900 dark:text-white tracking-wide">
+                    <h2 className="text-sm font-black font-amiri text-white tracking-wide leading-tight">
                         {title}
                     </h2>
                     {subtitle && (
-                        <p className="text-[9px] font-black text-gray-400 dark:text-zinc-500 tracking-wider uppercase mt-0.5 opacity-80 font-mono">
+                        <p className="text-[8px] font-bold text-zinc-400 tracking-wider uppercase mt-0.5 opacity-80 font-mono leading-none">
                             {subtitle}
                         </p>
                     )}
                 </div>
             </div>
             {/* Elegant fading line divider */}
-            <div className="flex-1 h-px bg-gradient-to-l from-transparent via-gray-200/40 dark:via-white/[0.05] to-transparent mr-4" />
+            <div className="flex-1 h-px bg-gradient-to-l from-transparent via-white/[0.08] to-transparent mr-4" />
+        </div>
+    );
+};
+
+const PrayerFluidBackground: React.FC<{ shape: string, primaryColor?: string }> = ({ shape, primaryColor }) => {
+    if (shape === 'minimal') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+                <motion.div
+                    animate={{
+                        scale: [1, 1.15, 1],
+                        opacity: [0.1, 0.2, 0.1],
+                    }}
+                    transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-0 bg-gradient-to-tr from-zinc-100 to-zinc-50 dark:from-zinc-900 dark:to-zinc-950"
+                />
+                <motion.div
+                    animate={{
+                        x: [0, 20, -10, 0],
+                        y: [0, -15, 15, 0],
+                    }}
+                    transition={{ duration: 12, repeat: Infinity }}
+                    className="absolute top-1/4 left-1/4 w-32 h-32 rounded-full bg-slate-300/10 dark:bg-zinc-800/10 blur-xl"
+                />
+            </div>
+        );
+    }
+    
+    if (shape === 'neon') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-zinc-950">
+                <motion.div
+                    animate={{
+                        x: [-20, 20, -20],
+                        y: [-20, 20, -20],
+                        scale: [1, 1.2, 1],
+                    }}
+                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-emerald-500/25 blur-[45px]"
+                />
+                <motion.div
+                    animate={{
+                        x: [20, -20, 20],
+                        y: [20, -20, 20],
+                        scale: [1.1, 0.9, 1.1],
+                    }}
+                    transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -bottom-10 -left-10 w-44 h-44 rounded-full bg-cyan-500/25 blur-[45px]"
+                />
+            </div>
+        );
+    }
+
+    if (shape === 'modern') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-zinc-950">
+                <motion.div
+                    animate={{
+                        x: [0, 30, -20, 0],
+                        y: [0, -20, 30, 0],
+                        rotate: [0, 180, 360],
+                    }}
+                    transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+                    className="absolute -top-16 -left-16 w-60 h-60 rounded-full bg-indigo-950/40 blur-[40px]"
+                />
+                <motion.div
+                    animate={{
+                        x: [0, -30, 20, 0],
+                        y: [0, 30, -20, 0],
+                        rotate: [360, 180, 0],
+                    }}
+                    transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+                    className="absolute -bottom-20 -right-20 w-60 h-60 rounded-full bg-amber-950/20 blur-[50px]"
+                />
+            </div>
+        );
+    }
+
+    if (shape === 'calligraphy') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-[#fbf9f6] dark:bg-[#1a1714]">
+                <motion.div
+                    animate={{
+                        y: [-100, 100, -100],
+                        x: [-50, 50, -50],
+                    }}
+                    transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-0 bg-gradient-to-tr from-[#d4af37]/5 via-transparent to-[#d4af37]/5 blur-2xl opacity-40 dark:opacity-30"
+                />
+                <motion.div
+                    animate={{
+                        scale: [0.9, 1.1, 0.9],
+                        borderRadius: ["30% 70% 50% 50%", "50% 50% 70% 30%", "30% 70% 50% 50%"]
+                    }}
+                    transition={{ duration: 15, repeat: Infinity }}
+                    className="absolute top-10 left-10 w-48 h-48 bg-[#d4af37]/8 dark:bg-[#d4af37]/4 blur-[35px]"
+                />
+            </div>
+        );
+    }
+
+    return (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+            <motion.div
+                animate={{
+                    x: [-30, 20, -30],
+                    y: [-20, 30, -20],
+                    scale: [1, 1.2, 1],
+                    borderRadius: ["40% 60% 60% 40%", "60% 40% 40% 60%", "40% 60% 60% 40%"]
+                }}
+                transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -right-16 -top-16 w-56 h-56 bg-emerald-500/15 dark:bg-emerald-500/10 blur-[40px]"
+            />
+            <motion.div
+                animate={{
+                    x: [20, -20, 20],
+                    y: [30, -20, 30],
+                    scale: [1.1, 0.9, 1.1],
+                    borderRadius: ["50% 50% 30% 70%", "30% 70% 70% 30%", "50% 50% 30% 70%"]
+                }}
+                transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -left-16 -bottom-16 w-56 h-56 bg-amber-500/15 dark:bg-amber-500/10 blur-[40px]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-emerald-500/5 opacity-60 pointer-events-none" />
         </div>
     );
 };
@@ -209,14 +476,13 @@ const CustomNextPrayer: React.FC<{
     prayerTimes: PrayerTimes | null, 
     onNavigate?: () => void, 
     onOpenProfile?: () => void,
-    onOpenThemes?: () => void,
     profile: Profile,
     setProfile?: React.Dispatch<React.SetStateAction<Profile>>,
     isEditingWidgets?: boolean,
     setIsEditingWidgets?: (v: boolean) => void,
     size?: string,
     styleTheme?: string
-}> = ({ settings, setSettings, prayerTimes, onNavigate, onOpenProfile, onOpenThemes, profile, setProfile, isEditingWidgets, setIsEditingWidgets, size = '4x2', styleTheme }) => {
+}> = ({ settings, setSettings, prayerTimes, onNavigate, onOpenProfile, profile, setProfile, isEditingWidgets, setIsEditingWidgets, size = '4x2', styleTheme }) => {
     const t = useTranslation();
     const formatNumber = useNumberFormatter(settings);
     
@@ -563,18 +829,72 @@ const CustomNextPrayer: React.FC<{
             minimalist: { bg: 'bg-transparent ', border: 'border border-[var(--card-border)]', shadow: '' },
             midnight: { bg: 'bg-[var(--theme-primary)] ', border: 'border border-[var(--card-border)]', shadow: '' },
             sunset: { bg: 'bg-gradient-to-br from-orange-500/10 via-rose-500/10 to-purple-500/10 ', border: 'border border-[var(--card-border)]', shadow: '' },
-            bordered: { bg: 'bg-transparent ', border: 'border-2 border-[var(--card-border)]', shadow: '' }
+            bordered: { bg: 'bg-transparent ', border: 'border-2 border-[var(--card-border)]', shadow: '' },
+            siri: { bg: 'bg-black/90 dark:bg-black/95 backdrop-blur-[45px]', border: 'border border-white/12 dark:border-white/[0.06]', shadow: 'shadow-[0_20px_50px_rgba(0,0,0,0.8)]' }
         };
         const s = styleClasses[effectiveStyle] || styleClasses.glass;
+        
+        const pattern = effectiveStyle === 'siri' ? (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-[2.5rem] z-0 opacity-40">
+                {/* Siri Vibrant Red Blob */}
+                {!settings.reducedMotion && (
+                    <motion.div
+                        animate={{
+                            x: [-20, 20, -10, -20],
+                            y: [-20, 15, -25, -20],
+                            scale: [1, 1.25, 0.9, 1],
+                        }}
+                        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute -right-6 -top-6 w-36 h-36 rounded-full bg-[#EA4335]/25 blur-[25px]"
+                    />
+                )}
+                {/* Siri Vibrant Green Blob */}
+                {!settings.reducedMotion && (
+                    <motion.div
+                        animate={{
+                            x: [20, -15, 15, 20],
+                            y: [15, -20, 20, 15],
+                            scale: [0.9, 1.2, 0.95, 0.9],
+                        }}
+                        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute -left-8 -bottom-8 w-36 h-36 rounded-full bg-[#34A853]/20 blur-[25px]"
+                    />
+                )}
+                {/* Siri Vibrant Blue Blob */}
+                {!settings.reducedMotion && (
+                    <motion.div
+                        animate={{
+                            x: [-25, 15, -15, -25],
+                            y: [20, -15, 15, 20],
+                            scale: [0.95, 1.15, 0.9, 0.95],
+                        }}
+                        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-[#4285F4]/25 blur-[25px]"
+                    />
+                )}
+                {/* Siri Vibrant Yellow Blob */}
+                {!settings.reducedMotion && (
+                    <motion.div
+                        animate={{
+                            x: [15, -20, 10, 15],
+                            y: [-15, 10, -10, -15],
+                            scale: [1.1, 0.9, 1.15, 1.1],
+                        }}
+                        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute -left-6 -top-6 w-36 h-36 rounded-full bg-[#FBBC05]/20 blur-[25px]"
+                    />
+                )}
+            </div>
+        ) : null;
         
         return {
             radius: settings.widgetBorderRadius ?? 32,
             border: s.border,
             bg: s.bg,
             shadow: s.shadow,
-            pattern: null
+            pattern
         };
-    }, [settings.widgetBorderRadius, effectiveStyle]);
+    }, [settings.widgetBorderRadius, effectiveStyle, settings.reducedMotion]);
 
     // Local State to track checked prayers for today's dynamic habits logs
     const todayStr = new Date().toISOString().split('T')[0];
@@ -884,90 +1204,172 @@ const CustomNextPrayer: React.FC<{
                     switch (activeShapeName) {
                         case 'modern':
                             return (
-                                <div className="relative z-10 w-full h-full p-8 flex flex-col justify-between overflow-hidden bg-black text-white rounded-3xl">
-                                    <div className="flex justify-between items-start">
+                                <div className="relative z-10 w-full h-full p-6 flex flex-col justify-between overflow-hidden bg-zinc-950 text-white rounded-[2rem] border border-white/10 select-none min-h-[260px]">
+                                    {/* Fluid Liquid Motion Background */}
+                                    <PrayerFluidBackground shape="modern" primaryColor={activeAccentColor} />
+
+                                    {/* Glass Overlay */}
+                                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[12px] -z-10" />
+
+                                    <div className="flex justify-between items-start z-10 relative">
                                         <div className="text-right flex-1">
-                                            <h2 className="text-6xl font-black tracking-tighter mix-blend-difference">{nextPrayer.name}</h2>
-                                            <div className="flex items-center gap-2 mt-2">
-                                                <MapPin className="w-3 h-3 text-[var(--theme-accent)]" />
-                                                <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-400">{locationName}</span>
+                                            <span className="text-[10px] font-black tracking-widest text-zinc-400 uppercase">{isEnglish ? "Up Next" : "الصلاة القادمة"}</span>
+                                            <h2 className="text-4xl font-black tracking-tight font-amiri mt-1 text-white flex items-center gap-2">
+                                                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                                                {nextPrayer.name}
+                                            </h2>
+                                            <div className="flex items-center gap-1.5 mt-2">
+                                                <MapPin className="w-3 h-3 text-zinc-400" />
+                                                <span className="text-[9px] uppercase font-mono tracking-wider text-zinc-400">{locationName}</span>
                                             </div>
                                         </div>
-                                        <div className="flex flex-col items-end">
-                                            <NextIcon className="w-10 h-10 text-[var(--theme-accent)] opacity-80 mb-2" strokeWidth={1} />
-                                            <span className="text-[9px] text-zinc-500 font-mono" dir="ltr">{hijriDate}</span>
+                                        <div className="flex flex-col items-end shrink-0">
+                                            <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-1.5">
+                                                <NextIcon className="w-4.5 h-4.5 text-amber-300" />
+                                            </div>
+                                            <span className="text-[9px] text-zinc-400 font-mono" dir="ltr">{hijriDate}</span>
                                         </div>
                                     </div>
-                                    <div className="flex-1 flex flex-col items-center justify-center py-4">
-                                        <div className="font-mono text-7xl font-black tracking-tighter drop-shadow-2xl" style={{ color: activeAccentColor }}>
-                                            {formatNumber(hours.toString().padStart(2, '0'))}<span className="opacity-50">:</span>{formatNumber(minutes.toString().padStart(2, '0'))}
+
+                                    <div className="flex-1 flex flex-col items-center justify-center py-4 z-10 relative">
+                                        <div className="font-mono text-5xl font-black tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]" style={{ color: activeAccentColor }}>
+                                            {formatNumber(hours.toString().padStart(2, '0'))}
+                                            <span className="animate-pulse opacity-80 mx-0.5">:</span>
+                                            {formatNumber(minutes.toString().padStart(2, '0'))}
+                                            <span className="text-sm font-light text-zinc-500 ml-1">:{formatNumber(seconds.toString().padStart(2, '0'))}</span>
                                         </div>
-                                        <p className="text-[10px] text-zinc-500 mt-2">{PRAYER_MOODS[nextPrayer.key]?.tip || ""}</p>
+                                        <p className="text-[10.5px] text-zinc-300 mt-2.5 text-center font-medium max-w-[240px] leading-relaxed font-amiri">{PRAYER_MOODS[nextPrayer.key]?.tip || ""}</p>
                                     </div>
-                                    <div className="grid grid-cols-6 gap-1 w-full mt-auto">
-                                        {schedule.map((p) => {
-                                             const isNext = nextPrayer.key === p.key;
-                                             return (
-                                                <div key={p.key} className={`h-1.5 rounded-full transition-all duration-700 ${isNext ? 'bg-[var(--theme-accent)] shadow-[0_0_10px_var(--theme-accent)]' : 'bg-white/10'}`} />
-                                             )
-                                        })}
+
+                                    <div className="w-full mt-auto z-10 relative pt-2">
+                                        <div className="grid grid-cols-6 gap-2.5">
+                                            {schedule.map((p) => {
+                                                 const isNext = nextPrayer.key === p.key;
+                                                 const isPrayed = processedPrayers[p.key];
+                                                 return (
+                                                    <div key={p.key} className="flex flex-col gap-1.5">
+                                                         <div className={`h-1.5 rounded-full transition-all duration-700 ${
+                                                             isPrayed ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : isNext ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'bg-white/10'
+                                                         }`} />
+                                                         <span className={`text-[7px] text-center font-black ${isNext ? 'text-white' : 'text-zinc-500'}`}>{p.name}</span>
+                                                    </div>
+                                                 );
+                                            })}
+                                        </div>
                                     </div>
                                 </div>
                             );
                         case 'minimal':
                             return (
-                                <div className="relative z-10 w-full h-full p-10 flex flex-col items-center justify-center text-center font-sans overflow-hidden bg-white dark:bg-[#0f0f0f] border border-[var(--card-border)] rounded-3xl">
-                                    <div className="absolute top-4 left-6 right-6 flex justify-between items-center opacity-60">
-                                        <span className="text-[9px] font-amiri font-bold text-gray-500">{hijriDate}</span>
-                                        <span className="text-[9px] font-sans font-bold text-gray-500">{gregorianDate}</span>
+                                <div className="relative z-10 w-full h-full p-6 flex flex-col items-center justify-center text-center font-sans overflow-hidden bg-white/40 dark:bg-zinc-950/40 border border-white/20 dark:border-white/5 rounded-[2rem] select-none min-h-[260px]">
+                                    <PrayerFluidBackground shape="minimal" primaryColor={activeAccentColor} />
+                                    
+                                    <div className="absolute inset-0 bg-white/20 dark:bg-black/10 backdrop-blur-[20px] -z-10" />
+
+                                    <div className="absolute top-4 inset-x-6 flex justify-between items-center opacity-75 z-10">
+                                        <span className="text-[10px] font-amiri font-black text-[var(--card-text-muted)]">{hijriDate}</span>
+                                        <span className="text-[10px] font-mono font-black text-[var(--card-text-muted)]">{gregorianDate}</span>
                                     </div>
-                                    <div className="w-20 h-20 rounded-full border border-[var(--card-border)] flex items-center justify-center mb-6">
-                                        <NextIcon className="w-8 h-8 text-gray-500" />
+
+                                    <div className="relative w-20 h-20 rounded-full border border-white/30 dark:border-white/5 bg-white/15 dark:bg-black/30 flex items-center justify-center mb-4 shadow-md z-10">
+                                        <motion.div
+                                            animate={{ rotate: 360 }}
+                                            transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+                                            className="absolute inset-1.5 border border-dashed border-emerald-500/20 rounded-full"
+                                        />
+                                        <NextIcon className="w-8 h-8 text-emerald-500 filter drop-shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
                                     </div>
-                                    <h2 className="text-5xl font-black text-[var(--card-text)] mb-2">{nextPrayer.name}</h2>
-                                    <div className="text-base text-[var(--card-text-muted)] font-mono tracking-widest" dir="ltr">
-                                        {formatNumber(hours.toString().padStart(2, '0'))}:{formatNumber(minutes.toString().padStart(2, '0'))}:{formatNumber(seconds.toString().padStart(2, '0'))}
+
+                                    <div className="z-10 text-center">
+                                        <span className="text-[10px] font-black text-[var(--card-text-muted)] tracking-widest uppercase mb-0.5 block">{isEnglish ? "Up Next" : "الصلاة القادمة"}</span>
+                                        <h2 className="text-4xl font-black text-[var(--card-text)] font-amiri mb-1.5">{nextPrayer.name}</h2>
+                                        <div className="text-2xl text-[var(--card-text)] font-mono tracking-widest font-black" dir="ltr">
+                                            {formatNumber(hours.toString().padStart(2, '0'))}:{formatNumber(minutes.toString().padStart(2, '0'))}
+                                            <span className="text-sm text-emerald-500 font-light ml-1">:{formatNumber(seconds.toString().padStart(2, '0'))}</span>
+                                        </div>
                                     </div>
                                 </div>
                             );
                         case 'neon':
                             return (
-                                <div className="relative z-10 w-full h-full p-8 flex flex-col justify-between items-center text-center overflow-hidden bg-zinc-950 rounded-3xl border border-[var(--theme-accent)]/20 shadow-[inset_0_0_80px_rgba(var(--theme-accent-rgb),0.1)]">
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-[var(--theme-accent)] rounded-full blur-[80px] opacity-20 pointer-events-none" />
-                                    <div className="flex w-full justify-between items-start opacity-70 mb-4 px-2">
-                                        <div className="flex items-center gap-1.5 text-[9px] font-mono text-[var(--theme-accent)]">
-                                            <MapPin size={10} />
+                                <div className="relative z-10 w-full h-full p-6 flex flex-col justify-between items-center text-center overflow-hidden bg-zinc-950 rounded-[2rem] border border-fuchsia-500/20 shadow-[inset_0_0_40px_rgba(232,121,249,0.05)] select-none min-h-[260px]">
+                                    <PrayerFluidBackground shape="neon" primaryColor={activeAccentColor} />
+                                    
+                                    <div className="absolute inset-0 bg-black/60 backdrop-blur-[12px] -z-10" />
+
+                                    <div className="flex w-full justify-between items-start opacity-90 mb-3 px-1 z-10">
+                                        <div className="flex items-center gap-1 text-[9px] font-mono text-cyan-400 bg-cyan-950/40 border border-cyan-500/20 px-2 py-0.5 rounded-full">
+                                            <MapPin size={9} />
                                             <span>{locationName}</span>
                                         </div>
-                                        <span className="text-[9px] font-mono text-[var(--theme-accent)]">{hijriDate}</span>
+                                        <span className="text-[9px] font-mono text-fuchsia-400 bg-fuchsia-950/40 border border-fuchsia-500/20 px-2 py-0.5 rounded-full">{hijriDate}</span>
                                     </div>
-                                    <NextIcon className="w-12 h-12 text-[var(--theme-accent)] mb-2 drop-shadow-[0_0_15px_var(--theme-accent)]" />
-                                    <h2 className="text-6xl font-black text-white font-mono tracking-widest drop-shadow-[0_0_15px_var(--theme-accent)]">{nextPrayer.name}</h2>
-                                    <div className="text-4xl font-mono text-white/90 mt-4 drop-shadow-lg" dir="ltr">
-                                        {formatNumber(hours.toString().padStart(2, '0'))}:{formatNumber(minutes.toString().padStart(2, '0'))}
+
+                                    <div className="flex flex-col items-center z-10">
+                                        <motion.div
+                                            animate={{ y: [0, -4, 0] }}
+                                            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                                            className="w-11 h-11 rounded-xl bg-gradient-to-tr from-fuchsia-500/20 to-cyan-500/15 border border-fuchsia-500/30 flex items-center justify-center mb-2 shadow-[0_0_15px_rgba(232,121,249,0.2)]"
+                                        >
+                                            <NextIcon className="w-5 h-5 text-fuchsia-400 drop-shadow-[0_0_8px_rgba(232,121,249,0.6)]" />
+                                        </motion.div>
+                                        <h2 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 to-cyan-300 font-mono tracking-widest uppercase drop-shadow-[0_0_12px_rgba(232,121,249,0.4)]">{nextPrayer.name}</h2>
+                                        
+                                        <div className="text-4xl font-mono text-white mt-2 font-black tracking-wider flex items-center drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]" dir="ltr">
+                                            {formatNumber(hours.toString().padStart(2, '0'))}
+                                            <span className="animate-pulse text-fuchsia-400 mx-0.5">:</span>
+                                            {formatNumber(minutes.toString().padStart(2, '0'))}
+                                        </div>
+                                    </div>
+
+                                    <div className="w-full mt-4 border-t border-white/5 pt-2 px-1 z-10 flex justify-between gap-1">
+                                        {schedule.map(p => {
+                                            const isNext = nextPrayer.key === p.key;
+                                            return (
+                                                <div key={p.key} className={`flex-1 py-1 rounded-md text-center border text-[7px] font-black transition-all ${
+                                                    isNext ? 'bg-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-300 shadow-[0_0_8px_rgba(232,121,249,0.15)]' : 'bg-black/30 border-transparent text-zinc-500'
+                                                }`}>
+                                                    {p.name}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             );
                         case 'calligraphy':
                             return (
-                                <div className="relative z-10 w-full h-full p-8 flex flex-col justify-center items-center text-center overflow-hidden bg-[#fbf9f6] dark:bg-[#1a1714] rounded-3xl border-2 border-[#d4af37]/20 border-double">
+                                <div className="relative z-10 w-full h-full p-6 flex flex-col justify-between items-center text-center overflow-hidden bg-[#faf8f5] dark:bg-[#12110f] rounded-[2rem] border-2 border-[#d4af37]/30 shadow-lg select-none min-h-[260px]">
+                                    <PrayerFluidBackground shape="calligraphy" primaryColor={activeAccentColor} />
+                                    
                                     <div className="absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-[#d4af37]/10 to-transparent" />
-                                    <div className="absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-[#d4af37]/10 to-transparent" />
-                                    <span className="text-[12px] font-bold text-[#d4af37] tracking-widest mb-1 font-amiri">{isEnglish ? "Next Prayer" : "الصلاة القادمة"}</span>
-                                    <span className="text-[9px] text-gray-500 mb-4 font-amiri opacity-80">{hijriDate}</span>
-                                    <h2 className="text-6xl font-black text-gray-900 dark:text-[#fbf9f6] font-amiri mb-6 drop-shadow-sm">{nextPrayer.name}</h2>
-                                    <div className="flex gap-4 items-center">
-                                        <div className="h-px w-12 bg-[#d4af37]/40" />
-                                        <div className="font-mono text-2xl text-[#d4af37] dark:text-[#d4af37]" dir="ltr">
-                                            {formatNumber(hours.toString().padStart(2, '0'))}:{formatNumber(minutes.toString().padStart(2, '0'))}
-                                        </div>
-                                        <div className="h-px w-12 bg-[#d4af37]/40" />
+                                    <div className="absolute bottom-0 inset-x-0 h-4 bg-gradient-to-t from-[#d4af37]/10 to-transparent" />
+
+                                    <div className="w-full flex justify-between items-center z-10 opacity-80 border-b border-[#d4af37]/10 pb-2">
+                                        <span className="text-[8px] font-sans font-black tracking-widest text-[#d4af37]">{gregorianDate}</span>
+                                        <span className="text-[10px] font-amiri font-black text-[#d4af37]">{hijriDate}</span>
                                     </div>
+
+                                    <div className="my-auto py-2 z-10">
+                                        <span className="text-[10px] font-black text-[#d4af37]/60 tracking-wider font-amiri mb-0.5 block">{isEnglish ? "Next Prayer" : "الصلاة القادمة"}</span>
+                                        <h2 className="text-5xl font-black text-zinc-900 dark:text-[#fbf9f6] font-amiri tracking-wide mb-3 drop-shadow-sm">{nextPrayer.name}</h2>
+                                        
+                                        <div className="flex gap-4 items-center justify-center">
+                                            <div className="h-[1px] w-8 bg-gradient-to-r from-transparent to-[#d4af37]/30" />
+                                            <div className="font-mono text-2xl text-[#d4af37] font-black tracking-wider" dir="ltr">
+                                                {formatNumber(hours.toString().padStart(2, '0'))}:{formatNumber(minutes.toString().padStart(2, '0'))}
+                                            </div>
+                                            <div className="h-[1px] w-8 bg-gradient-to-l from-transparent to-[#d4af37]/30" />
+                                        </div>
+                                    </div>
+
+                                    <p className="text-[10.5px] font-amiri text-zinc-500 dark:text-zinc-400 mt-2 z-10 max-w-xs leading-relaxed border-t border-[#d4af37]/10 pt-2 w-full font-medium">
+                                        {PRAYER_MOODS[nextPrayer.key]?.description || ""}
+                                    </p>
                                 </div>
                             );
                         case 'liquid_glass':
                             return (
-                                <div className="relative z-10 w-full h-full flex flex-col justify-between overflow-hidden bg-zinc-950 dark:bg-black rounded-3xl border border-white/10 p-5 select-none" style={{ minHeight: '260px' }}>
+                                <div className="relative z-10 w-full h-full flex flex-col justify-between overflow-hidden bg-zinc-950 dark:bg-black rounded-[2rem] border border-white/10 p-5 select-none min-h-[260px]">
                                     {/* Liquid Glowing Blobs Background */}
                                     <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                                         {/* Golden/Amber Liquid Blob */}
@@ -1018,7 +1420,7 @@ const CustomNextPrayer: React.FC<{
                                     </div>
 
                                     {/* Frosted Glass Overlay */}
-                                    <div className="absolute inset-0 z-10 bg-white/[0.04] dark:bg-black/[0.15] backdrop-blur-[24px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.15),_0_8px_32px_rgba(0,0,0,0.2)] pointer-events-none rounded-3xl" />
+                                    <div className="absolute inset-0 z-10 bg-white/[0.04] dark:bg-black/[0.15] backdrop-blur-[24px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.15),_0_8px_32px_rgba(0,0,0,0.2)] pointer-events-none rounded-[2rem]" />
 
                                     {/* Real Content Layer */}
                                     <div className="relative z-20 w-full h-full flex flex-col justify-between text-right font-sans" style={{ direction: 'rtl' }}>
@@ -1038,7 +1440,7 @@ const CustomNextPrayer: React.FC<{
                                                     <span>{hijriDate}</span>
                                                 </div>
                                                 <div className="text-[8px] font-mono font-black tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md mt-1 uppercase animate-pulse">
-                                                    iOS 27 Liquid Glass ✦
+                                                    Liquid Glass ✦
                                                 </div>
                                             </div>
                                         </div>
@@ -1139,73 +1541,99 @@ const CustomNextPrayer: React.FC<{
                         case 'classic':
                         default:
                             return (
-                                <div className="relative z-10 w-full h-full p-8 flex flex-col justify-between items-center text-center font-sans overflow-hidden bg-white dark:bg-[#0f0f0f] rounded-3xl">
-                                    {/* Soft Ambient Glow overlaying standard glass bg */}
-                                    <div className="absolute top-0 right-0 w-64 h-64 rounded-full blur-[100px] pointer-events-none opacity-[0.15] dark:opacity-10 transition-colors"
-                                         style={{ backgroundColor: activeAccentColor }}
-                                    />
+                                <div className="relative z-10 w-full h-full p-6 flex flex-col justify-between items-center text-center font-sans overflow-hidden bg-white/70 dark:bg-zinc-950/70 rounded-[2rem] border border-white/20 dark:border-white/5 shadow-2xl min-h-[260px]">
+                                    {/* Liquid Moving Aura in classic widget matching current prayer mood */}
+                                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-60">
+                                        <motion.div
+                                            animate={{
+                                                x: [0, 30, -15, 0],
+                                                y: [0, -25, 20, 0],
+                                                scale: [1, 1.15, 0.9, 1]
+                                            }}
+                                            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute -right-8 -top-8 w-56 h-56 rounded-full blur-[40px]"
+                                            style={{ backgroundColor: `${activeAccentColor}25` }}
+                                        />
+                                        <motion.div
+                                            animate={{
+                                                x: [0, -20, 25, 0],
+                                                y: [0, 30, -15, 0],
+                                                scale: [0.9, 1.1, 0.95, 0.9]
+                                            }}
+                                            transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute -left-12 -bottom-12 w-56 h-56 rounded-full bg-indigo-500/10 blur-[40px]"
+                                        />
+                                    </div>
                                     
-                                    <div className="absolute top-6 left-6 right-6 flex justify-between items-center opacity-60">
-                                        <div className="flex items-center gap-1.5 text-[9px] font-bold text-gray-400">
-                                            <MapPin size={10} />
+                                    <div className="absolute top-4 inset-x-6 flex justify-between items-center opacity-70 z-10">
+                                        <div className="flex items-center gap-1.5 text-[9px] font-black text-[var(--card-text-muted)] bg-white/10 dark:bg-black/20 border border-white/5 px-2 py-0.5 rounded-full">
+                                            <MapPin size={10} className="text-[var(--theme-accent)]" />
                                             <span>{locationName}</span>
                                         </div>
-                                        <span className="text-[9px] font-bold text-gray-400 font-amiri">{hijriDate}</span>
+                                        <span className="text-[9px] font-black text-[var(--card-text-muted)] font-amiri bg-white/10 dark:bg-black/20 border border-white/5 px-2 py-0.5 rounded-full">{hijriDate}</span>
                                     </div>
 
-                                    <div className="flex flex-col items-center justify-center relative z-10 mb-6 w-full mt-8">
+                                    <div className="flex flex-col items-center justify-center relative z-10 mb-4 w-full mt-8">
                                         <motion.div 
                                             animate={{ y: [0, -4, 0] }}
                                             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                                            className="w-16 h-16 rounded-[24px] flex items-center justify-center mb-4 transition-colors shadow-sm bg-[var(--card-bg)]/80 hover:bg-[var(--card-bg)]/80 border border-[var(--card-border)]"
+                                            className="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 shadow-md bg-white/40 dark:bg-black/40 border border-white/20 dark:border-white/5 backdrop-blur-md"
                                             style={{ color: activeAccentColor }}
                                         >
-                                            <NextIcon className="w-8 h-8" strokeWidth={1.5} />
+                                            <NextIcon className="w-7 h-7" strokeWidth={1.5} />
                                         </motion.div>
                                         
-                                        <h2 className="text-6xl font-black text-[var(--card-text)] font-amiri tracking-tight">
+                                        <h2 className="text-4xl font-black text-[var(--card-text)] font-amiri tracking-tight">
                                             {nextPrayer.name}
                                         </h2>
                                     </div>
 
-                                    <div className="flex flex-row items-center justify-center gap-3 mb-10 relative z-10 w-full" dir="ltr">
-                                        <div className="flex items-center gap-2 font-mono text-5xl font-black drop-shadow-sm" style={{ color: activeAccentColor }}>
+                                    <div className="flex flex-row items-center justify-center gap-3 mb-4 relative z-10 w-full" dir="ltr">
+                                        <div className="flex items-center gap-1 font-mono text-4xl font-black drop-shadow-sm bg-white/20 dark:bg-black/20 px-3.5 py-1 rounded-2xl border border-white/10" style={{ color: activeAccentColor }}>
                                             <span>{formatNumber(hours.toString().padStart(2, '0'))}</span>
-                                            <span className="animate-pulse text-gray-300 dark:text-zinc-700">:</span>
+                                            <span className="animate-pulse text-gray-400 dark:text-zinc-600 font-bold">:</span>
                                             <span>{formatNumber(minutes.toString().padStart(2, '0'))}</span>
-                                            <span className="animate-pulse text-gray-300 dark:text-zinc-700">:</span>
-                                            <span>{formatNumber(seconds.toString().padStart(2, '0'))}</span>
                                         </div>
                                     </div>
 
-                                    <div className="relative z-10 w-full px-4 mt-auto">
-                                        <div className="flex flex-row justify-between items-end w-full relative">
-                                            <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[2px] w-full bg-[var(--card-border)]/50 rounded-full z-0" />
+                                    <div className="relative z-10 w-full px-1 mt-auto pt-2 border-t border-white/10 w-full">
+                                        <div className="flex flex-row justify-between items-center w-full relative">
                                             {schedule.map((p, idx) => {
                                                  const isNext = nextPrayer.key === p.key;
-                                                 const pTime = p.date.getTime();
-                                                 const now = currentTime.getTime();
-                                                 const isPast = pTime < now && !isNext;
+                                                 const isPrayed = processedPrayers[p.key];
 
                                                  return (
-                                                     <div key={p.key} className="flex flex-col items-center gap-3 relative z-10">
-                                                         <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center transition-all duration-500 ${
-                                                             isNext 
-                                                                 ? 'w-5 h-5 shadow-[0_0_20px_rgba(var(--theme-accent-rgb),0.5)] border-2 border-white dark:border-[#0f0f0f] animate-pulse' 
-                                                                 : isPast ? 'bg-gray-300 dark:bg-zinc-800' : 'bg-[var(--card-border)]/50'
+                                                     <div 
+                                                         key={p.key} 
+                                                         onClick={(e) => {
+                                                             e.stopPropagation();
+                                                             if (p.key !== 'Sunrise') {
+                                                                 togglePrayedStatus(p.key);
+                                                             } else {
+                                                                 showToast(isEnglish ? "Sunrise is the time of solar ascent, not an obligatory prayer." : "الشروق وقت طلوع الشمس وليس فرضاً.");
+                                                             }
+                                                         }}
+                                                         className="flex flex-col items-center gap-1.5 relative cursor-pointer active:scale-95 transition-transform"
+                                                     >
+                                                         <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center transition-all duration-500 border ${
+                                                             isPrayed 
+                                                                 ? 'bg-emerald-400 border-emerald-500/30' 
+                                                                 : isNext 
+                                                                 ? 'w-4 h-4 shadow-[0_0_12px_rgba(var(--theme-accent-rgb),0.5)] border-white dark:border-zinc-900 animate-pulse' 
+                                                                 : 'bg-zinc-300 dark:bg-zinc-800 border-transparent'
                                                          }`}
-                                                         style={{ backgroundColor: isNext ? activeAccentColor : undefined }}
+                                                         style={{ backgroundColor: isNext && !isPrayed ? activeAccentColor : undefined }}
                                                          />
-                                                         <div className="flex flex-col items-center gap-0.5">
-                                                             <span className={`text-[10px] font-bold transition-all ${
-                                                                 isNext ? 'text-[var(--card-text)] transform scale-110' : 'text-gray-400 dark:text-zinc-600'
+                                                         <div className="flex flex-col items-center">
+                                                             <span className={`text-[8px] font-black transition-all ${
+                                                                 isNext ? 'text-[var(--card-text)] font-extrabold' : 'text-gray-400 dark:text-zinc-500'
                                                              }`}>
                                                                 {p.name}
                                                              </span>
-                                                             <span className={`text-[9px] font-mono transition-all ${
-                                                                 isNext ? 'text-gray-600 dark:text-zinc-400 font-black' : 'text-gray-300 dark:text-zinc-700'
+                                                             <span className={`text-[7px] font-mono transition-all ${
+                                                                 isNext ? 'text-gray-500 dark:text-zinc-400 font-bold' : 'text-gray-300 dark:text-zinc-600'
                                                              }`} dir="ltr">
-                                                                 {formatTime(p.time)}
+                                                                 {formatTime(p.time, true)}
                                                              </span>
                                                          </div>
                                                      </div>
@@ -1383,6 +1811,107 @@ const SunnahTracker: React.FC<{ settings: Settings, styleTheme?: string }> = ({ 
     );
 };
 
+const RamadanFluidBackground: React.FC<{ shape: string }> = ({ shape }) => {
+    if (shape === 'minimal') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+                <motion.div
+                    animate={{
+                        x: [0, 15, -15, 0],
+                        y: [0, -10, 10, 0],
+                        scale: [1, 1.1, 1]
+                    }}
+                    transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-purple-500/10 dark:bg-purple-500/5 blur-[35px]"
+                />
+                <motion.div
+                    animate={{
+                        x: [0, -15, 15, 0],
+                        y: [0, 10, -10, 0],
+                        scale: [1.1, 0.9, 1.1]
+                    }}
+                    transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-amber-500/10 dark:bg-amber-500/5 blur-[35px]"
+                />
+            </div>
+        );
+    }
+
+    if (shape === 'neon') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-zinc-950">
+                <motion.div
+                    animate={{
+                        x: [-25, 25, -25],
+                        y: [-25, 25, -25],
+                        borderRadius: ["30% 70% 70% 30%", "70% 30% 30% 70%", "30% 70% 70% 30%"]
+                    }}
+                    transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -top-16 -right-16 w-56 h-56 bg-fuchsia-600/20 blur-[50px]"
+                />
+                <motion.div
+                    animate={{
+                        x: [25, -25, 25],
+                        y: [25, -25, 25],
+                        borderRadius: ["50% 50% 30% 70%", "30% 70% 70% 30%", "50% 50% 30% 70%"]
+                    }}
+                    transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -bottom-16 -left-16 w-56 h-56 bg-cyan-600/20 blur-[50px]"
+                />
+            </div>
+        );
+    }
+
+    if (shape === 'modern') {
+        return (
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-zinc-950">
+                <motion.div
+                    animate={{
+                        x: [0, 30, -30, 0],
+                        y: [0, -30, 30, 0],
+                        scale: [1, 1.15, 1],
+                    }}
+                    transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -top-10 -right-10 w-52 h-52 rounded-full bg-indigo-900/30 blur-[40px]"
+                />
+                <motion.div
+                    animate={{
+                        x: [0, -30, 30, 0],
+                        y: [0, 30, -30, 0],
+                        scale: [1.15, 0.9, 1.15],
+                    }}
+                    transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute -bottom-10 -left-10 w-52 h-52 rounded-full bg-amber-600/10 blur-[40px]"
+                />
+            </div>
+        );
+    }
+
+    // Classic / Default
+    return (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+            <motion.div
+                animate={{
+                    x: [-35, 20, -35],
+                    y: [-20, 35, -20],
+                    scale: [0.95, 1.1, 0.95],
+                }}
+                transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -right-20 -top-20 w-64 h-64 rounded-full bg-indigo-500/10 dark:bg-indigo-500/5 blur-[45px]"
+            />
+            <motion.div
+                animate={{
+                    x: [20, -35, 20],
+                    y: [35, -20, 35],
+                    scale: [1.1, 0.95, 1.1],
+                }}
+                transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -left-20 -bottom-20 w-64 h-64 rounded-full bg-amber-500/15 dark:bg-amber-500/5 blur-[45px]"
+            />
+        </div>
+    );
+};
+
 const RamadanCountdown: React.FC<{ settings: Settings, setSettings: React.Dispatch<React.SetStateAction<Settings>>, styleTheme?: string }> = ({ settings, setSettings, styleTheme }) => {
     const formatNumber = useNumberFormatter(settings);
     const [timeLeft, setTimeLeft] = useState<{ d: number, h: number, m: number, s: number }>({ d: 0, h: 0, m: 0, s: 0 });
@@ -1429,108 +1958,188 @@ const RamadanCountdown: React.FC<{ settings: Settings, setSettings: React.Dispat
         switch (activeShape) {
             case 'minimal':
                 return (
-                    <div className="relative z-10 flex flex-col items-center justify-center gap-6 h-full p-4">
-                        <div className="relative w-36 h-36 flex items-center justify-center">
-                            <svg className="w-36 h-36 transform -rotate-90">
-                                <circle cx="72" cy="72" r="64" fill="none" stroke="rgba(99,102,241,0.1)" strokeWidth="6" />
-                                <circle cx="72" cy="72" r="64" fill="none" stroke="#8b5cf6" strokeWidth="6" strokeDasharray={`${progress * 4.02} 402`} className="transition-all duration-1000" />
+                    <div className="relative z-10 flex flex-col items-center justify-center gap-6 h-full p-6 text-center select-none">
+                        <RamadanFluidBackground shape="minimal" />
+
+                        <div className="relative w-36 h-36 flex items-center justify-center bg-white/5 dark:bg-black/20 rounded-full border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.1)] backdrop-blur-sm">
+                            <svg className="w-32 h-32 transform -rotate-90">
+                                <circle cx="64" cy="64" r="56" fill="none" stroke="rgba(139, 92, 246, 0.08)" strokeWidth="6" />
+                                <circle cx="64" cy="64" r="56" fill="none" stroke="url(#minimalRamadanGrad)" strokeWidth="6" strokeDasharray={`${progress * 3.51} 351`} className="transition-all duration-1000" strokeLinecap="round" />
+                                <defs>
+                                    <linearGradient id="minimalRamadanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stopColor="#8b5cf6" />
+                                        <stop offset="50%" stopColor="#d946ef" />
+                                        <stop offset="100%" stopColor="#f59e0b" />
+                                    </linearGradient>
+                                </defs>
                             </svg>
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                <span className="text-3xl font-black font-mono text-purple-400">{formatNumber(timeLeft.d)}</span>
-                                <span className="text-[10px] text-gray-500 font-bold tracking-widest uppercase">يوم</span>
+                                <motion.span 
+                                    animate={{ scale: [1, 1.05, 1] }}
+                                    transition={{ duration: 3, repeat: Infinity }}
+                                    className="text-4xl font-black font-mono text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-amber-400"
+                                >
+                                    {formatNumber(timeLeft.d)}
+                                </motion.span>
+                                <span className="text-[10px] text-[var(--card-text-muted)] font-black tracking-widest uppercase mt-1">يوم متبقي</span>
                             </div>
                         </div>
-                        <h3 className="text-xl font-black text-[var(--card-text)] font-amiri">رمضان {formatNumber(1448)}</h3>
+                        <div className="flex flex-col items-center gap-1.5">
+                            <h3 className="text-xl font-black text-[var(--card-text)] font-amiri tracking-wide flex items-center gap-2">
+                                <Moon className="w-4 h-4 text-purple-400 animate-pulse" />
+                                <span>رمضان يقترب {formatNumber(1448)} هـ</span>
+                            </h3>
+                            <span className="text-[10px] text-purple-400/50 font-mono tracking-widest font-black uppercase">Blessed Counts</span>
+                        </div>
                     </div>
                 );
             case 'neon':
                 return (
-                    <div className="relative z-10 flex flex-col items-center justify-center gap-6 h-full p-4 w-full">
-                        <h3 className="text-2xl font-black text-fuchsia-400 font-amiri drop-shadow-[0_0_8px_rgba(232,121,249,0.8)]">رمضان يقترب</h3>
-                        <div className="flex gap-4 w-full justify-center">
+                    <div className="relative z-10 flex flex-col items-center justify-center gap-6 h-full p-6 w-full select-none">
+                        <RamadanFluidBackground shape="neon" />
+
+                        <div className="flex items-center gap-2 bg-fuchsia-500/10 border border-fuchsia-500/20 px-3 py-1 rounded-full shadow-[0_0_15px_rgba(232,121,249,0.15)]">
+                            <Sparkles className="w-3.5 h-3.5 text-fuchsia-400 animate-spin" />
+                            <h3 className="text-sm font-black text-fuchsia-400 font-amiri tracking-wider uppercase">نفحات اقتراب الشهر الفضيل</h3>
+                        </div>
+
+                        <div className="flex gap-3.5 w-full justify-center">
                             {[
-                                { val: timeLeft.d, label: 'يوم' },
-                                { val: timeLeft.h, label: 'ساعة' },
-                                { val: timeLeft.m, label: 'دقيقة' }
+                                { val: timeLeft.d, label: 'يوم', color: 'text-fuchsia-300', glow: 'shadow-[0_0_15px_rgba(232,121,249,0.25)]' },
+                                { val: timeLeft.h, label: 'ساعة', color: 'text-purple-300', glow: 'shadow-[0_0_15px_rgba(168,85,247,0.25)]' },
+                                { val: timeLeft.m, label: 'دقيقة', color: 'text-cyan-300', glow: 'shadow-[0_0_15px_rgba(6,182,212,0.25)]' }
                             ].map((u, i) => (
-                                <div key={i} className="flex flex-col items-center bg-black/40 border border-fuchsia-500/30 px-4 py-3 rounded-2xl shadow-[0_0_15px_rgba(232,121,249,0.2)]">
-                                    <span className="text-3xl font-black font-mono text-fuchsia-300 drop-shadow-[0_0_10px_rgba(232,121,249,0.8)]">{formatNumber(u.val.toString().padStart(2, '0'))}</span>
-                                    <span className="text-[10px] text-fuchsia-500/80 font-black mt-1 uppercase">{u.label}</span>
-                                </div>
+                                <motion.div 
+                                    key={i} 
+                                    whileHover={{ scale: 1.05 }}
+                                    className={`flex-1 flex flex-col items-center bg-zinc-950/80 border border-white/10 px-3 py-4 rounded-2xl ${u.glow} backdrop-blur-md relative overflow-hidden`}
+                                >
+                                    <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+                                    <span className={`text-3xl font-black font-mono ${u.color} drop-shadow-[0_0_8px_currentColor]`}>
+                                        {formatNumber(u.val.toString().padStart(2, '0'))}
+                                    </span>
+                                    <span className="text-[9px] text-zinc-500 font-black mt-2 uppercase tracking-widest">{u.label}</span>
+                                </motion.div>
                             ))}
                         </div>
+                        
+                        <p className="text-[10px] text-zinc-400 font-medium text-center max-w-xs leading-relaxed">
+                            اللهم بارك لنا فيما تبقى وبث السكينة والتقى في قلوبنا وبلغنا الصيام والقيام.
+                        </p>
                     </div>
                 );
             case 'modern':
                 return (
-                    <div className="relative z-10 flex flex-row items-center justify-between gap-6 h-full w-full p-6 bg-gradient-to-br from-indigo-500/5 to-purple-500/10">
-                        <div className="text-right flex-1">
-                            <h3 className="text-2xl font-black text-indigo-400 font-amiri mb-2 border-b border-indigo-500/20 pb-2 inline-block">رمضان {formatNumber(1448)}</h3>
-                            <p className="text-[11px] text-gray-500 font-bold mb-4">نسأل الله أن يبلغنا وإياكم الشهر الفضيل بالخير والبركات</p>
-                            <div className="w-full h-2 bg-indigo-900/20 rounded-full overflow-hidden">
-                                <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} className="h-full bg-indigo-500 rounded-full" />
+                    <div className="relative z-10 flex flex-row items-center justify-between gap-6 h-full w-full p-6 rounded-[2rem] overflow-hidden select-none bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-amber-500/5 border border-white/5 shadow-2xl">
+                        <RamadanFluidBackground shape="modern" />
+
+                        <div className="text-right flex-1 flex flex-col justify-between h-full min-h-[100px]">
+                            <div>
+                                <h3 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-amber-400 font-amiri mb-1 inline-block">
+                                    رمضان {formatNumber(1448)} هـ
+                                </h3>
+                                <p className="text-[10px] text-[var(--card-text-muted)] font-medium leading-relaxed max-w-[170px]">
+                                    شوقاً وتأهباً لنسائم المغفرة والرحمات الربانية الكبرى.
+                                </p>
+                            </div>
+                            
+                            <div className="w-full mt-4">
+                                <div className="flex justify-between text-[8px] text-[var(--card-text-muted)] font-black mb-1">
+                                    <span>اللهم بلغنا</span>
+                                    <span>{formatNumber(Math.round(progress))}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-indigo-900/10 dark:bg-indigo-950/30 rounded-full overflow-hidden p-[2px] border border-white/5">
+                                    <motion.div 
+                                        initial={{ width: 0 }} 
+                                        animate={{ width: `${progress}%` }} 
+                                        className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 rounded-full" 
+                                    />
+                                </div>
                             </div>
                         </div>
-                        <div className="flex flex-col items-center justify-center p-4 bg-indigo-500/10 rounded-3xl border border-indigo-500/20 w-28 h-28 shrink-0 shadow-lg">
-                            <Moon className="w-6 h-6 text-indigo-400 mb-1" />
-                            <span className="text-3xl font-black font-mono text-indigo-300">{formatNumber(timeLeft.d)}</span>
-                            <span className="text-[10px] text-indigo-400 font-black">يوم</span>
+
+                        <div className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-white/10 to-white/5 dark:from-zinc-900/40 dark:to-zinc-950/20 rounded-3xl border border-white/10 w-28 h-28 shrink-0 shadow-xl backdrop-blur-md relative group/moon overflow-hidden">
+                            <div className="absolute inset-0 bg-gradient-to-tr from-amber-500/10 via-transparent to-transparent pointer-events-none" />
+                            <motion.div
+                                animate={{ rotate: [0, 10, -10, 0] }}
+                                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                            >
+                                <Moon className="w-7 h-7 text-amber-400 mb-1.5 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                            </motion.div>
+                            <span className="text-3xl font-black font-mono text-[var(--card-text)] tracking-tight">{formatNumber(timeLeft.d)}</span>
+                            <span className="text-[9px] text-[var(--card-text-muted)] font-black uppercase tracking-widest mt-0.5">يوم متبقي</span>
                         </div>
                     </div>
                 );
             case 'classic':
             default:
                 return (
-                    <div className="relative z-10 flex flex-col items-center gap-8">
+                    <div className="relative z-10 flex flex-col items-center gap-7 select-none">
+                        <RamadanFluidBackground shape="classic" />
                          <div className="flex items-center justify-between w-full">
-                            <div className="flex items-center gap-4 flex-row-reverse">
-                                 <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform duration-700">
-                                    <Moon className="w-7 h-7 text-indigo-400" />
+                            <div className="flex items-center gap-3.5 flex-row-reverse w-full justify-between">
+                                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500/15 to-purple-500/10 border border-indigo-500/20 flex items-center justify-center shadow-md group-hover:scale-110 transition-all duration-700 relative overflow-hidden shrink-0">
+                                    <div className="absolute inset-0 bg-amber-400/5 animate-pulse" />
+                                    <Moon className="w-7 h-7 text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-300 drop-shadow-[0_0_8px_rgba(139,92,246,0.3)]" style={{ stroke: 'url(#crescentGrad)' }} />
+                                    <svg width="0" height="0">
+                                        <defs>
+                                            <linearGradient id="crescentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stopColor="#818cf8" />
+                                                <stop offset="100%" stopColor="#c084fc" />
+                                            </linearGradient>
+                                        </defs>
+                                    </svg>
                                  </div>
                                  <div className="text-right">
-                                    <h3 className="text-2xl font-black text-[var(--card-text)] font-amiri leading-none mb-1.5">رمضان {formatNumber(1448)} هـ</h3>
-                                    <p className="text-[10px] text-indigo-400/40 font-black tracking-widest uppercase">The Blessed Month Awaits</p>
+                                    <h3 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[var(--card-text)] to-amber-200 font-amiri leading-none mb-1.5 flex items-center gap-2">
+                                        <span>رمضان المبارك {formatNumber(1448)} هـ</span>
+                                    </h3>
+                                    <p className="text-[9px] text-indigo-400 font-black tracking-widest uppercase opacity-80 flex items-center gap-1.5 justify-end">
+                                        <span>THE BLESSED MONTH AWAITS</span>
+                                        <Sparkles className="w-2.5 h-2.5 text-amber-300 animate-spin" />
+                                    </p>
                                  </div>
                             </div>
                          </div>
 
-                         <div className="flex flex-col items-center w-full gap-6">
-                            <div className="grid grid-cols-4 gap-4 w-full" dir="ltr">
+                         <div className="flex flex-col items-center w-full gap-5">
+                            <div className="grid grid-cols-4 gap-3 w-full" dir="ltr">
                                 {[
-                                    { label: 'يوم', val: timeLeft.d, color: 'text-indigo-400' },
-                                    { label: 'ساعة', val: timeLeft.h, color: 'text-[var(--card-text)]' },
-                                    { label: 'دقيقة', val: timeLeft.m, color: 'text-[var(--card-text)]' },
-                                    { label: 'ثانية', val: timeLeft.s, color: 'text-[var(--card-text-muted)]' }
+                                    { label: 'يوم', val: timeLeft.d, color: 'text-amber-400 bg-amber-500/5 border-amber-500/15' },
+                                    { label: 'ساعة', val: timeLeft.h, color: 'text-[var(--card-text)] bg-white/5 border-white/10' },
+                                    { label: 'دقيقة', val: timeLeft.m, color: 'text-[var(--card-text)] bg-white/5 border-white/10' },
+                                    { label: 'ثانية', val: timeLeft.s, color: 'text-[var(--card-text-muted)] bg-white/5 border-white/10' }
                                 ].map((unit, i) => (
-                                    <div key={`ramadan-unit-${i}`} className="flex flex-col items-center group/unit">
+                                    <div key={`ramadan-unit-${i}`} className={`flex flex-col items-center py-2.5 rounded-xl border ${unit.color} shadow-sm relative overflow-hidden backdrop-blur-sm group/unit`}>
+                                        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
                                         <motion.span 
-                                            className={`text-3xl font-black font-mono transition-colors ${unit.color}`}
+                                            className="text-2xl font-black font-mono transition-colors"
                                             animate={{ scale: [1, 1.05, 1] }}
-                                            transition={{ duration: 2, repeat: Infinity, delay: i * 0.5 }}
+                                            transition={{ duration: 2, repeat: Infinity, delay: i * 0.4 }}
                                         >
                                             {formatNumber(unit.val.toString().padStart(2, '0'))}
                                         </motion.span>
-                                        <span className="text-[8px] text-[var(--card-text-muted)] font-black tracking-[0.2em] mt-1.5 uppercase opacity-30">{unit.label}</span>
+                                        <span className="text-[9px] text-[var(--card-text-muted)] font-black tracking-widest mt-1 uppercase opacity-60">{unit.label}</span>
                                     </div>
                                 ))}
                             </div>
 
-                            <div className="w-full h-1.5 bg-[var(--card-bg)] rounded-full overflow-hidden border border-[var(--card-border)] p-0.5">
+                            <div className="w-full h-2 bg-indigo-950/10 dark:bg-black/30 rounded-full overflow-hidden border border-white/5 p-0.5 shadow-inner">
                                 <motion.div 
                                     initial={{ width: 0 }}
                                     animate={{ width: `${progress}%` }}
-                                    className="h-full bg-gradient-to-r from-indigo-600 to-purple-500 rounded-full shadow-[0_0_15px_rgba(99,102,241,0.3)]"
+                                    className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 rounded-full shadow-[0_0_12px_rgba(139,92,246,0.4)]"
                                 />
                             </div>
                          </div>
 
-                         <div className="flex items-center gap-4 text-[9px] text-indigo-300 font-black tracking-widest uppercase">
-                            <div className="h-[1px] w-8 bg-indigo-500/20" />
-                            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/5 border border-indigo-500/10">
-                                <Sparkles className="w-3 h-3 animate-pulse" />
-                                <span>اللهم بلّغنا رمضان</span>
+                         <div className="flex items-center gap-4 text-[9px] text-amber-300 font-black tracking-widest uppercase">
+                            <div className="h-[1px] w-8 bg-gradient-to-r from-transparent to-amber-500/20" />
+                            <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 shadow-sm backdrop-blur-md">
+                                <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
+                                <span className="font-amiri text-xs font-black text-amber-200">اللهم بلّغنا رمضان باليُمن والإيمان</span>
                             </div>
-                            <div className="h-[1px] w-8 bg-indigo-500/20" />
+                            <div className="h-[1px] w-8 bg-gradient-to-l from-transparent to-amber-500/20" />
                          </div>
                     </div>
                 );
@@ -1619,7 +2228,7 @@ const RamadanCountdown: React.FC<{ settings: Settings, setSettings: React.Dispat
     );
 };
 
-const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setProfile, onNavigate, setIsTabBarVisible, onOpenPrayerTimes, onOpenProfile, onOpenThemes, onOpenSearch }) => {
+const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setProfile, onNavigate, setIsTabBarVisible, onOpenPrayerTimes, onOpenProfile, onOpenSearch }) => {
     const t = useTranslation();
     const formatNumber = useNumberFormatter(settings);
     const [view, setView] = useState<'overview' | 'asmaul_husna' | 'quran_radio' | 'settings' | 'sunnah_guide' | 'about' | 'calendar' | 'qibla' | 'prophets' | 'hadith_search' | 'istikhara' | 'tafsir' | 'tafsir_books' | 'arab_chronicles'>('overview');
@@ -1642,6 +2251,36 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
         setTabToastMessage(msg);
         setTimeout(() => setTabToastMessage(null), 3000);
     };
+
+    // Hadith Widget Shape
+    const HADITH_SHAPES = ['classic', 'modern', 'minimal', 'neon', 'liquid_glass'];
+    const [isEditingHadithShape, setIsEditingHadithShape] = useState(false);
+    const [previewHadithShapeIndex, setPreviewHadithShapeIndex] = useState(() => {
+        const currentShape = settings.hadithWidgetShape || 'liquid_glass';
+        return Math.max(0, HADITH_SHAPES.indexOf(currentShape));
+    });
+
+    const handleSaveHadithShape = () => {
+        setSettings(prev => ({ ...prev, hadithWidgetShape: HADITH_SHAPES[previewHadithShapeIndex] as any }));
+        setIsEditingHadithShape(false);
+        showToast('تم حفظ شكل ودجت الحديث بنجاح! ✨');
+    };
+
+    // App Sections Widget Shape
+    const SECTIONS_SHAPES = ['classic', 'modern', 'minimal', 'neon', 'liquid_glass'];
+    const [isEditingSectionsShape, setIsEditingSectionsShape] = useState(false);
+    const [previewSectionsShapeIndex, setPreviewSectionsShapeIndex] = useState(() => {
+        const currentShape = settings.sectionsWidgetShape || 'liquid_glass';
+        return Math.max(0, SECTIONS_SHAPES.indexOf(currentShape));
+    });
+
+    const handleSaveSectionsShape = () => {
+        setSettings(prev => ({ ...prev, sectionsWidgetShape: SECTIONS_SHAPES[previewSectionsShapeIndex] as any }));
+        setIsEditingSectionsShape(false);
+        showToast('تم حفظ شكل ودجت الأقسام بنجاح! ✨');
+    };
+
+    const activeSectionsShape = isEditingSectionsShape ? SECTIONS_SHAPES[previewSectionsShapeIndex] : (settings.sectionsWidgetShape || 'liquid_glass');
 
     const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
     const [tasbihCount, setTasbihCount] = useState<number>(0);
@@ -1961,7 +2600,6 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                 setProfile={setProfile} 
                 onNavigate={onOpenPrayerTimes} 
                 onOpenProfile={onOpenProfile}
-                onOpenThemes={onOpenThemes}
                 isEditingWidgets={isEditingWidgets}
                 setIsEditingWidgets={setIsEditingWidgets}
                 size={size}
@@ -1971,7 +2609,8 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
         hadith: (size, styleTheme) => {
             const index = currentTime.getDate() % HADITHS.length;
             const hadithItem = HADITHS[index];
-            
+            const activeShape = isEditingHadithShape ? HADITH_SHAPES[previewHadithShapeIndex] : (settings.hadithWidgetShape || 'liquid_glass');
+
             const renderHadith = () => {
                 switch(size) {
                     case '1x1':
@@ -2090,31 +2729,79 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         );
                     }
                     default: {
-                        // Standard Beautiful 4x2
+                        // Custom styling depending on activeShape
+                        const containerClasses = "flex flex-col relative z-10 gap-5 p-7 h-full justify-between";
+                        
+                        let badgeText = "SPIRITUAL v2.0";
+                        let titleText = "حديث اليوم";
+                        let subtitleText = "قبس من النبوة";
+                        
+                        if (activeShape === 'classic') {
+                            badgeText = "الهدي النبوي";
+                            titleText = "الباب الإيماني";
+                            subtitleText = "حديث شريف صحيح";
+                        } else if (activeShape === 'modern') {
+                            badgeText = "DAILY HADITH";
+                            titleText = "حديث اليوم";
+                            subtitleText = "Prophetic Guidance";
+                        } else if (activeShape === 'minimal') {
+                            badgeText = "قبس";
+                        } else if (activeShape === 'neon') {
+                            badgeText = "NEON SPIRIT ⚡";
+                        } else if (activeShape === 'liquid_glass') {
+                            badgeText = "FLOWING LIGHT ✦";
+                        }
+
                         return (
-                            <div className="flex flex-col relative z-10 gap-6 p-8 h-full justify-between">
+                            <div className={containerClasses}>
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-2xl bg-[var(--card-bg)]  flex items-center justify-center text-[var(--theme-accent)]">
-                                            <Quote size={20} />
+                                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all ${
+                                            activeShape === 'classic' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-[0_0_10px_rgba(245,158,11,0.1)]' :
+                                            activeShape === 'modern' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/15' :
+                                            activeShape === 'minimal' ? 'bg-transparent text-[var(--card-text)] border border-[var(--card-border)]' :
+                                            activeShape === 'neon' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]' :
+                                            'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                                        }`}>
+                                            <Quote size={20} className={activeShape === 'neon' ? 'animate-pulse' : ''} />
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[10px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.2em]">حديث اليوم</span>
-                                            <span className="text-sm font-black text-[var(--card-text-muted)] font-amiri">قبس من النبوة</span>
+                                            <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${
+                                                activeShape === 'classic' ? 'text-amber-400/80' :
+                                                activeShape === 'neon' ? 'text-emerald-400' :
+                                                'text-[var(--card-text-muted)]'
+                                            }`}>{titleText}</span>
+                                            <span className="text-xs font-bold text-[var(--card-text-muted)] font-amiri">{subtitleText}</span>
                                         </div>
                                     </div>
-                                    <div className="px-3 py-1 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] text-[8px] font-black text-[var(--card-text-muted)] uppercase tracking-widest">
-                                        SPIRITUAL v2.0
+                                    <div className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${
+                                        activeShape === 'classic' ? 'bg-amber-950/30 border border-amber-500/20 text-amber-400' :
+                                        activeShape === 'modern' ? 'bg-indigo-950/30 border border-indigo-500/20 text-indigo-400' :
+                                        activeShape === 'minimal' ? 'bg-transparent border border-[var(--card-border)] text-[var(--card-text-muted)]' :
+                                        activeShape === 'neon' ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.2)]' :
+                                        'bg-purple-950/30 border border-purple-500/20 text-purple-400'
+                                    }`}>
+                                        {badgeText}
                                     </div>
                                 </div>
-                                <p className="text-xl text-right font-bold font-amiri text-[var(--card-text)] leading-relaxed line-clamp-3 group-hover/hadith:line-clamp-none transition-all duration-700">
+                                <p className={`text-lg text-right font-bold font-amiri leading-relaxed line-clamp-3 group-hover/hadith:line-clamp-none transition-all duration-700 ${
+                                    activeShape === 'classic' ? 'text-amber-100/90' :
+                                    activeShape === 'neon' ? 'text-emerald-500/90 dark:text-emerald-200/90 drop-shadow-[0_0_8px_rgba(16,185,129,0.2)] font-black' :
+                                    'text-[var(--card-text)]'
+                                }`}>
                                     "{hadithItem.arabic}"
                                 </p>
-                                <div className="flex items-center justify-between mt-2 pt-4 border-t border-[var(--card-border)] opacity-40 group-hover/hadith:opacity-100 transition-opacity">
+                                <div className="flex items-center justify-between mt-2 pt-4 border-t border-[var(--card-border)] opacity-60 group-hover/hadith:opacity-100 transition-all">
                                     <span className="text-xs font-black text-[var(--card-text-muted)] italic font-amiri">{hadithItem.source}</span>
                                     <button 
                                         onClick={(e) => { e.stopPropagation(); handleShare(); }}
-                                        className="flex items-center gap-2 text-[var(--theme-accent)] text-[10px] font-black uppercase group/btn border border-[var(--theme-accent)]/20 px-3 py-1 rounded-xl bg-[var(--card-bg)] hover:bg-gray-50 dark:hover:bg-zinc-800"
+                                        className={`flex items-center gap-2 text-[10px] font-black uppercase group/btn border px-3 py-1 rounded-xl transition-all ${
+                                            activeShape === 'classic' ? 'border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 text-amber-400' :
+                                            activeShape === 'modern' ? 'border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400' :
+                                            activeShape === 'minimal' ? 'border-zinc-700 hover:border-zinc-500 text-[var(--card-text)]' :
+                                            activeShape === 'neon' ? 'border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.15)]' :
+                                            'border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 text-purple-400'
+                                        }`}
                                     >
                                         مشاركة الأثر
                                         <Share2 size={12} className="group-hover/btn:translate-x-1 transition-transform" />
@@ -2127,16 +2814,86 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
             };
 
             return (
-                <div className="w-full h-full">
-                    <GlassCard 
-                        settings={settings} 
-                        styleTheme={styleTheme}
-                        backgroundUrl={PREMIUM_BACKGROUNDS[4].url} 
-                        accentColor="rgba(168, 85, 247, 0.4)"
-                        className="group/hadith w-full h-full flex flex-col justify-center"
-                    >
-                        {renderHadith()}
-                    </GlassCard>
+                <div className="w-full h-full relative">
+                    {/* Gear customizer button when not editing */}
+                    {size === 'default' && !isEditingHadithShape && (
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); setIsEditingHadithShape(true); }}
+                            className="absolute top-3 left-3 p-2 rounded-full bg-black/40 backdrop-blur-md text-white border border-white/20 z-30 hover:bg-black/60 transition-all shadow-md active:scale-95 animate-pulse"
+                        >
+                            <Settings2 className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+
+                    <div className={`transition-all duration-700 h-full ${isEditingHadithShape ? 'opacity-85 scale-95' : 'opacity-100 scale-100'}`}>
+                        <GlassCard 
+                            settings={settings} 
+                            styleTheme={activeShape === 'classic' ? 'classic' : activeShape === 'neon' ? 'neon' : activeShape === 'minimal' ? 'minimal' : styleTheme}
+                            accentColor={
+                                activeShape === 'classic' ? 'rgba(245, 158, 11, 0.2)' :
+                                activeShape === 'neon' ? 'rgba(16, 185, 129, 0.35)' :
+                                activeShape === 'minimal' ? 'rgba(255, 255, 255, 0.02)' :
+                                'rgba(168, 85, 247, 0.4)'
+                            }
+                            className={`group/hadith w-full h-full flex flex-col justify-center relative overflow-hidden transition-all duration-500 ${
+                                activeShape === 'neon' ? 'shadow-[0_0_20px_rgba(16,185,129,0.2)] border-emerald-500/30' :
+                                activeShape === 'classic' ? 'border-amber-500/20 shadow-[inset_0_1px_1px_rgba(245,158,11,0.1)]' :
+                                activeShape === 'minimal' ? 'border-zinc-800 bg-transparent shadow-none' :
+                                ''
+                            }`}
+                        >
+                            {/* Fluid/liquid colors matching the shape */}
+                            {activeShape === 'liquid_glass' && <HadithLiquidBackground />}
+                            {activeShape === 'classic' && (
+                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.05),transparent_60%)] -z-10" />
+                            )}
+                            {activeShape === 'neon' && (
+                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.03),transparent_70%)] -z-10" />
+                            )}
+                            {activeShape === 'modern' && (
+                                <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent -z-10" />
+                            )}
+                            
+                            <div className="relative z-10 w-full h-full">
+                                {renderHadith()}
+                            </div>
+                        </GlassCard>
+                    </div>
+
+                    {isEditingHadithShape && (
+                       <div className="absolute inset-x-0 inset-y-0 flex items-center justify-between pointer-events-none z-50">
+                          <button 
+                              onClick={(e) => { e.stopPropagation(); setPreviewHadithShapeIndex((prev) => (prev + 1) % HADITH_SHAPES.length); }} 
+                              className="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center -mr-3 hover:bg-black/80 text-white shadow-xl transition-transform active:scale-95 border border-white/10"
+                          >
+                              <ChevronRight className="w-5 h-5" />
+                          </button>
+                          
+                          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-1.5">
+                               <span className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-black/80 text-white rounded-full backdrop-blur-md border border-white/10">
+                                   {HADITH_SHAPES[previewHadithShapeIndex] === 'liquid_glass' ? 'الزجاج السائل المائع ✦' : 
+                                    HADITH_SHAPES[previewHadithShapeIndex] === 'classic' ? 'الكلاسيكي الفاخر ⚜️' : 
+                                    HADITH_SHAPES[previewHadithShapeIndex] === 'modern' ? 'العصري الأنيق' : 
+                                    HADITH_SHAPES[previewHadithShapeIndex] === 'minimal' ? 'البسيط الهادئ' : 
+                                    HADITH_SHAPES[previewHadithShapeIndex] === 'neon' ? 'النيون المشع ⚡' : 
+                                    HADITH_SHAPES[previewHadithShapeIndex]}
+                               </span>
+                               <button 
+                                   onClick={(e) => { e.stopPropagation(); handleSaveHadithShape(); }} 
+                                   className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-[10px] rounded-full shadow-lg transition-transform active:scale-95"
+                               >
+                                   تثبيت الشكل
+                               </button>
+                          </div>
+
+                          <button 
+                              onClick={(e) => { e.stopPropagation(); setPreviewHadithShapeIndex((prev) => (prev - 1 + HADITH_SHAPES.length) % HADITH_SHAPES.length); }} 
+                              className="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center -ml-3 hover:bg-black/80 text-white shadow-xl transition-transform active:scale-95 border border-white/10"
+                          >
+                              <ChevronLeft className="w-5 h-5" />
+                          </button>
+                       </div>
+                    )}
                 </div>
             );
         },
@@ -2937,64 +3694,51 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
         },
         mosque: (size, styleTheme) => {
             const isEnglish = settings.language === 'en';
+            if (size !== '1x1' && size !== '2x1' && size !== '4x1') {
+                return (
+                    <div className="w-full h-full select-none">
+                        <GlassCard 
+                            settings={settings}
+                            styleTheme={styleTheme}
+                            className="w-full h-full flex flex-col justify-between"
+                        >
+                            <NearestMosqueWidget settings={settings} handleNearestMosque={handleNearestMosque} />
+                        </GlassCard>
+                    </div>
+                );
+            }
             const renderContent = () => {
                 switch(size) {
                     case '1x1':
                         return (
                             <div onClick={handleNearestMosque} className="flex flex-col items-center justify-center h-full w-full p-2 text-center select-none active:scale-95 transition-transform bg-transparent">
-                                <MapPin className="w-5 h-5 text-sky-400 mb-1" />
+                                <MapPin className="w-5 h-5 text-emerald-400 mb-1" />
                                 <span className="text-[9px] font-black font-amiri text-[var(--card-text)]">{isEnglish ? "Mosque" : "المسجد"}</span>
                             </div>
                         );
                     case '2x1':
                     case '4x1':
+                    default:
                         return (
                             <div onClick={handleNearestMosque} className="flex items-center justify-between w-full h-full px-5 py-3 gap-3">
-                                <span className="text-[9px] font-black text-sky-400 bg-sky-500/15 border border-sky-500/10 rounded-full px-3 py-1 font-mono">{isEnglish ? "Geosearch" : "بحث جغرافي"}</span>
+                                <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/15 border border-emerald-500/10 rounded-full px-3 py-1 font-mono">{isEnglish ? "Geosearch" : "بحث جغرافي"}</span>
                                 <div className="flex items-center gap-2 pr-1">
                                     <span className="text-xs font-black text-[var(--card-text)] leading-none">{isEnglish ? "Nearest Mosque" : "أقرب مسجد لك"}</span>
-                                    <MapPin className="w-4 h-4 text-sky-400" />
+                                    <MapPin className="w-4 h-4 text-emerald-400 animate-pulse" />
                                 </div>
                             </div>
                         );
-                    default: {
-                        return (
-                            <div className="w-full h-full p-6 text-right">
-                                <div className="flex justify-between relative z-10 flex-col gap-4 h-full">
-                                    <div className="flex items-center justify-between">
-                                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                                            <MapPin className="w-5 h-5 animate-bounce" />
-                                        </div>
-                                        <div className="text-right">
-                                            <h4 className="text-lg font-black font-amiri text-[var(--card-text)]">{isEnglish ? "Nearest Mosque" : "أقرب مسجد"}</h4>
-                                            <span className="text-[8px] opacity-40 font-black uppercase">NEARBY MOSQUE</span>
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="my-2 p-3 bg-white/10 dark:bg-black/30 rounded-2xl border border-white/25 dark:border-white/[0.05] text-center backdrop-blur-md">
-                                        <p className="text-xs text-[var(--card-text-muted)] leading-relaxed font-amiri">{isEnglish ? "Find prayer mosques around you based on your actual geographic location and walking distance." : "أوجد مساجد وجوامع الصلاة من حولك بناءً على موقعك الجغرافي الفعلي ومسافة السير"}</p>
-                                    </div>
-
-                                    <button 
-                                        onClick={handleNearestMosque}
-                                        className="w-full py-2.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 border border-sky-500/20 rounded-2xl font-black text-xs transition-colors"
-                                    >
-                                        {isEnglish ? "Find on Google Maps" : "ابحث الآن بخرائط Google"}
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    }
                 }
             };
             return (
                 <div className="w-full h-full select-none">
-                    <motion.div 
-                        whileHover={{ y: -2, scale: 1.01 }}
-                        className="relative overflow-hidden transition-all duration-300 w-full h-full border border-white/30 dark:border-white/[0.08] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.35),_inset_0_4px_12px_rgba(255,255,255,0.15)] bg-white/10 dark:bg-black/20 backdrop-blur-[35px] rounded-[2.5rem] text-[var(--card-text)] flex flex-col justify-between"
+                    <GlassCard 
+                        settings={settings}
+                        styleTheme={styleTheme}
+                        className="w-full h-full flex flex-col justify-between"
                     >
                         {/* Fluid Liquid Flowing Gradients - Emerald & Sky theme for Mosque */}
-                        {!settings.reducedMotion && (
+                        {(!styleTheme || styleTheme === 'glass' || styleTheme === 'default') && !settings.reducedMotion && (
                             <>
                                 {/* Fluid Blob 1 - Emerald/Teal */}
                                 <motion.div
@@ -3009,7 +3753,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                                         ]
                                     }}
                                     transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-                                    className="absolute -right-12 -top-12 w-44 h-44 bg-gradient-to-br from-emerald-500/30 via-teal-500/20 to-cyan-500/10 blur-[20px] pointer-events-none -z-10"
+                                    className="absolute -right-12 -top-12 w-44 h-44 bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 blur-[20px] pointer-events-none -z-10"
                                 />
                                 {/* Fluid Blob 2 - Sky/Teal */}
                                 <motion.div
@@ -3024,19 +3768,18 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                                         ]
                                     }}
                                     transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-                                    className="absolute -left-12 -bottom-12 w-44 h-44 bg-gradient-to-br from-sky-500/25 via-emerald-500/15 to-teal-500/10 blur-[20px] pointer-events-none -z-10"
+                                    className="absolute -left-12 -bottom-12 w-44 h-44 bg-gradient-to-br from-sky-500/15 via-emerald-500/10 to-teal-500/5 blur-[20px] pointer-events-none -z-10"
                                 />
                             </>
                         )}
 
-                        {/* Highly-realistic Liquid Glass frosted specular reflections */}
-                        <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none -z-10" />
-                        <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] -z-10" />
+                        {/* Specular highlights */}
+                        <div className="absolute top-0 inset-x-8 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
                         
                         <div className="relative z-10 w-full h-full flex flex-col justify-between">
                             {renderContent()}
                         </div>
-                    </motion.div>
+                    </GlassCard>
                 </div>
             );
         },
@@ -3521,297 +4264,16 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
     };
 
     if (settings.isSeniorMode) {
-        // Simple Audio Supplication Reader using browser Web Speech
-        const playAudibleDua = () => {
-            if ('vibrate' in navigator) navigator.vibrate(30);
-            const utterance = new SpeechSynthesisUtterance("اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا. اللهم أسعد قلوب أمهاتنا وآبائنا، واكتب لهم الأجر والقبول والسكينة.");
-            utterance.lang = 'ar';
-            utterance.rate = 0.8; // Slow for elders
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utterance);
-        };
-
-        const playSurah = (key: string, url: string) => {
-            if ('vibrate' in navigator) navigator.vibrate(20);
-            if (playingSurahKey === key) {
-                if (audioRef.current) {
-                    audioRef.current.pause();
-                }
-                setPlayingSurahKey(null);
-            } else {
-                if (audioRef.current) {
-                    audioRef.current.pause();
-                }
-                const audio = new Audio(url);
-                audioRef.current = audio;
-                audio.play().then(() => {
-                    setPlayingSurahKey(key);
-                }).catch(err => {
-                    console.error("Audio play failed:", err);
-                    showToast("خطأ في تشغيل الصوت، يرجى التأكد من اتصال الإنترنت");
-                });
-                audio.onended = () => {
-                    setPlayingSurahKey(null);
-                };
-            }
-        };
-
         return (
-            <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-black text-white text-right rtl overflow-hidden select-none">
-                
-                {/* Simplified High-Contrast Header */}
-                <header className="relative z-10 p-6 bg-zinc-900 border-b-4 border-white flex flex-col xs:flex-row gap-4 justify-between items-center shadow-2xl">
-                    <button 
-                        onClick={() => {
-                            if ('vibrate' in navigator) navigator.vibrate(25);
-                            if (audioRef.current) audioRef.current.pause();
-                            window.speechSynthesis.cancel();
-                            setSettings(s => ({ ...s, isSeniorMode: false }));
-                        }}
-                        className="px-6 py-4 bg-zinc-950 hover:bg-zinc-800 text-white rounded-2xl font-black text-lg border-4 border-red-500 active:scale-95 transition-all w-full xs:w-auto text-center cursor-pointer"
-                    >
-                        خروج من الوضع المبسط
-                    </button>
-                    <div className="flex flex-col items-center xs:items-end gap-1 text-center xs:text-right">
-                        <span className="text-sm font-black text-yellow-400 tracking-[0.2em] uppercase">الوضع المبسط عالي التباين 📿</span>
-                        <h1 className="text-3xl font-black font-amiri text-white">مرحباً بك يا والدنا العزيز 🌾</h1>
-                    </div>
-                </header>
-
-                <div className="p-6 pb-44 space-y-8 relative z-10 max-w-2xl mx-auto w-full">
-                    
-                    {/* Welcome loving message (Pure simplicity) */}
-                    <div className="bg-zinc-900 p-8 rounded-[2rem] border-4 border-white text-center shadow-xl">
-                        <p className="text-3xl font-black font-amiri text-yellow-400 mb-2 leading-relaxed">"بركة الدار ونورها الوضاء"</p>
-                        <p className="text-lg font-bold text-zinc-300 leading-relaxed">نسأل الله أن يحفظك ويمدك بالصحة والعافية ويسر الطاعة.</p>
-                    </div>
-
-                    {/* Prayer Times Section - Absolute High-Contrast Design */}
-                    <div className="bg-zinc-900 p-8 rounded-[2.5rem] border-4 border-white shadow-2xl relative overflow-hidden">
-                        <div className="flex items-center gap-4 mb-6 justify-center">
-                            <Clock size={36} className="text-yellow-400" />
-                            <h2 className="text-3xl font-black font-amiri text-white">مواقيت الصلاة اليوم</h2>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
-                            {prayerTimes ? (
-                                Object.entries(prayerTimes).filter(([key]) => ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(key)).map(([key, time]) => {
-                                    const names: any = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
-                                    return (
-                                        <div key={key} className="bg-black p-6 rounded-2xl border-4 border-white flex flex-col items-center justify-center shadow-md">
-                                            <span className="text-xl font-black text-zinc-300 mb-2">{names[key]}</span>
-                                            <span className="text-4xl font-black text-yellow-400 font-mono tracking-tight" dir="ltr">{formatNumber(time)}</span>
-                                        </div>
-                                    );
-                                })
-                            ) : (
-                                <p className="col-span-5 text-center py-6 font-bold text-zinc-300 text-lg">جاري تحديث الأوقات المباركة...</p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Giant Instant Tasbih Counter (السبحة الفورية السريعة) */}
-                    <div className="bg-zinc-900 p-8 rounded-[2.5rem] border-4 border-white shadow-2xl flex flex-col items-center justify-center gap-6 text-center">
-                        <div className="space-y-1">
-                            <span className="text-sm font-black text-yellow-400 uppercase tracking-widest block">السبحة الفورية السريعة 📿</span>
-                            <p className="text-lg font-bold text-zinc-300">سبّح واذكر الله مباشرة من هنا بلمسة واحدة</p>
-                        </div>
-                        
-                        <div className="flex flex-col items-center justify-center gap-4 w-full">
-                            {/* Giant count bubble */}
-                            <div className="text-7xl font-black text-white font-mono bg-black border-4 border-white px-8 py-5 rounded-3xl min-w-[200px] shadow-inner">
-                                {formatNumber(seniorTasbihCount.toString())}
-                            </div>
-                            
-                            {/* Giant tap button */}
-                            <button 
-                                onClick={(e) => {
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    const x = rect.left + rect.width / 2;
-                                    const y = rect.top + rect.height / 2;
-                                    if ('vibrate' in navigator) navigator.vibrate([15]);
-                                    setSeniorTasbihCount(prev => prev + 1);
-                                    spawnParticle(x, y, "+١ سبحان الله");
-                                }}
-                                className="w-full max-w-sm py-6 rounded-3xl bg-white hover:bg-zinc-200 text-black font-black text-2xl flex items-center justify-center gap-4 shadow-xl active:scale-95 transition-all cursor-pointer border-4 border-yellow-400"
-                            >
-                                <span>اضغط هنا للتسبيح</span>
-                                <Plus size={28} strokeWidth={3} />
-                            </button>
-
-                            {/* Reset counter */}
-                            <button 
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate([30, 20]);
-                                    setSeniorTasbihCount(0);
-                                    showToast("تم تصفير المسبحة بنجاح");
-                                }}
-                                className="px-6 py-2.5 bg-zinc-950 hover:bg-zinc-850 text-red-400 font-black text-sm rounded-xl border-2 border-red-500/50 active:scale-95 transition-all mt-2 cursor-pointer"
-                            >
-                                إعادة تصفير العداد
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Interactive Audible Supplication Card */}
-                    <div className="bg-zinc-900 p-8 rounded-[2.5rem] border-4 border-white shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-                        <div className="flex-1 text-right space-y-2">
-                            <span className="text-sm font-black text-yellow-400 uppercase tracking-widest block">الدعاء المسموع 🔊</span>
-                            <p className="text-3xl font-black font-amiri text-white leading-relaxed">
-                                "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا"
-                            </p>
-                        </div>
-                        <button 
-                            onClick={playAudibleDua}
-                            className="w-full md:w-auto px-8 py-5 rounded-2xl bg-white hover:bg-zinc-200 text-black font-black text-xl flex items-center justify-center gap-3 shadow-lg active:scale-95 transition-all cursor-pointer border-4 border-yellow-400 shrink-0"
-                        >
-                            <span>استمع للدعاء</span>
-                            <Volume2 size={28} />
-                        </button>
-                    </div>
-
-                    {/* Short Loved Surahs Player Section */}
-                    <div className="bg-zinc-900 p-8 rounded-[2.5rem] border-4 border-white shadow-2xl space-y-6">
-                        <div className="text-center space-y-1">
-                            <span className="text-sm font-black text-yellow-400 uppercase tracking-widest block">الاستماع للقرآن الكريم والسكينة 🎧</span>
-                            <h2 className="text-2xl font-black font-amiri text-white">استمع لقصار السور المباركة مباشرة</h2>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 gap-4">
-                            {[
-                                { key: 'fatiha', name: 'سورة الفاتحة المباركة', url: 'https://server8.mp3quran.net/afs/001.mp3', desc: 'بصوت الشيخ أحمد الحذيفي' },
-                                { key: 'ikhlas', name: 'سورة الإخلاص والتصديق', url: 'https://server8.mp3quran.net/afs/112.mp3', desc: 'بصوت الشيخ أحمد الحذيفي' },
-                                { key: 'falaq_nas', name: 'المعوذتان (الفلق والناس)', url: 'https://server8.mp3quran.net/afs/113.mp3', desc: 'بصوت الشيخ أحمد الحذيفي' }
-                            ].map((item) => (
-                                <div key={item.key} className="bg-black p-5 rounded-2xl border-2 border-white flex flex-col xs:flex-row items-center justify-between gap-4">
-                                    <div className="text-center xs:text-right">
-                                        <h3 className="text-xl font-black font-amiri text-white">{item.name}</h3>
-                                        <p className="text-xs text-zinc-400 font-bold mt-1">{item.desc}</p>
-                                    </div>
-                                    <button 
-                                        onClick={() => playSurah(item.key, item.url)}
-                                        className={`w-full xs:w-auto px-6 py-3 rounded-xl font-black text-base flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer ${
-                                            playingSurahKey === item.key 
-                                                ? 'bg-red-600 text-white border-2 border-white' 
-                                                : 'bg-white text-black border-2 border-yellow-400'
-                                        }`}
-                                    >
-                                        {playingSurahKey === item.key ? (
-                                            <>
-                                                <span>إيقاف مؤقت</span>
-                                                <Pause size={18} strokeWidth={3} />
-                                            </>
-                                        ) : (
-                                            <>
-                                                <span>تشغيل الآن</span>
-                                                <Play size={18} strokeWidth={3} />
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Main Navigations - Huge High-Contrast Buttons */}
-                    <div className="grid grid-cols-1 gap-6">
-                        {/* 1. Quran */}
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(25);
-                                if (audioRef.current) audioRef.current.pause();
-                                onNavigate('quran');
-                            }}
-                            className="w-full p-8 bg-zinc-900 border-4 border-white rounded-[2rem] flex items-center justify-between active:scale-[0.98] transition-all shadow-xl hover:bg-zinc-800 cursor-pointer"
-                        >
-                            <div className="flex items-center gap-6">
-                                <div className="w-20 h-20 rounded-2xl bg-white flex items-center justify-center border-4 border-black shadow-lg shrink-0">
-                                    <QuranIcon className="w-12 h-12 text-black" active />
-                                </div>
-                                <div className="flex flex-col items-start text-right leading-snug">
-                                    <span className="text-3xl font-black font-amiri text-white">القرآن الكريم الشريف</span>
-                                    <span className="text-base font-bold text-zinc-300 mt-1">قراءة المصحف الشريف بخط كبير جداً مريح للعين</span>
-                                </div>
-                            </div>
-                            <ChevronLeft size={40} className="text-white shrink-0" />
-                        </button>
-
-                        {/* 2. Sibha */}
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(25);
-                                if (audioRef.current) audioRef.current.pause();
-                                onNavigate('tasbih');
-                            }}
-                            className="w-full p-8 bg-zinc-900 border-4 border-white rounded-[2rem] flex items-center justify-between active:scale-[0.98] transition-all shadow-xl hover:bg-zinc-800 cursor-pointer"
-                        >
-                            <div className="flex items-center gap-6">
-                                <div className="w-20 h-20 rounded-2xl bg-white flex items-center justify-center border-4 border-black shadow-lg shrink-0">
-                                    <TasbihIcon className="w-12 h-12 text-black" active />
-                                </div>
-                                <div className="flex flex-col items-start text-right leading-snug">
-                                    <span className="text-3xl font-black font-amiri text-white">السبحة الإلكترونية الكبرى</span>
-                                    <span className="text-base font-bold text-zinc-300 mt-1">التسبيح والذكر بأرقام هائلة وتصاميم مريحة ليدك</span>
-                                </div>
-                            </div>
-                            <ChevronLeft size={40} className="text-white shrink-0" />
-                        </button>
-
-                        {/* 3. Duas & Azkar */}
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(25);
-                                if (audioRef.current) audioRef.current.pause();
-                                onNavigate('duas');
-                            }}
-                            className="w-full p-8 bg-zinc-900 border-4 border-white rounded-[2rem] flex items-center justify-between active:scale-[0.98] transition-all shadow-xl hover:bg-zinc-800 cursor-pointer"
-                        >
-                            <div className="flex items-center gap-6">
-                                <div className="w-20 h-20 rounded-2xl bg-white flex items-center justify-center border-4 border-black shadow-lg shrink-0">
-                                    <DuasIcon className="w-12 h-12 text-black" active />
-                                </div>
-                                <div className="flex flex-col items-start text-right leading-snug">
-                                    <span className="text-3xl font-black font-amiri text-white">حصن المسلم والأنوار اليومية</span>
-                                    <span className="text-base font-bold text-zinc-300 mt-1">أذكار الصباح والمساء مكتوبة ومسموعة بوضوح تام</span>
-                                </div>
-                            </div>
-                            <ChevronLeft size={40} className="text-white shrink-0" />
-                        </button>
-
-                        {/* 4. Radio */}
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(25);
-                                if (audioRef.current) audioRef.current.pause();
-                                setView('quran_radio');
-                            }}
-                            className="w-full p-8 bg-zinc-900 border-4 border-white rounded-[2rem] flex items-center justify-between active:scale-[0.98] transition-all shadow-xl hover:bg-zinc-800 cursor-pointer"
-                        >
-                            <div className="flex items-center gap-6">
-                                <div className="w-20 h-20 rounded-2xl bg-white flex items-center justify-center border-4 border-black shadow-lg shrink-0">
-                                    <Radio size={40} className="text-black" />
-                                </div>
-                                <div className="flex flex-col items-start text-right leading-snug">
-                                    <span className="text-3xl font-black font-amiri text-white">الإذاعة والقرآن المباشر</span>
-                                    <span className="text-base font-bold text-zinc-300 mt-1">الاستماع المباشر لإذاعات القرآن الكريم لكبار القراء</span>
-                                </div>
-                            </div>
-                            <ChevronLeft size={40} className="text-white shrink-0" />
-                        </button>
-
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(20);
-                                if (audioRef.current) audioRef.current.pause();
-                                setView('settings');
-                            }}
-                            className="w-full p-6 bg-zinc-900 border-4 border-white rounded-[1.5rem] flex items-center justify-center gap-3 active:bg-zinc-800 transition-all mt-4 cursor-pointer"
-                        >
-                            <SettingsIcon size={28} className="text-zinc-300" />
-                            <span className="text-2xl font-black font-amiri text-white">لوحة الإعدادات والمساعد الشامل</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <SeniorModeTab 
+                settings={settings}
+                setSettings={setSettings}
+                profile={profile}
+                setProfile={setProfile}
+                onNavigate={onNavigate}
+                setView={setView}
+                prayerTimes={prayerTimes}
+            />
         );
     }
     if (view !== 'overview') {
@@ -3845,8 +4307,8 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                                 setSettings={setSettings}
                                 profile={profile}
                                 setProfile={setProfile}
-                                onOpenThemes={onOpenThemes}
                                 onOpenAbout={() => setView('about')}
+                                onOpenWidgets={() => onNavigate('widgets')}
                             />
                         )}
                         <BackButton onClick={() => setView('overview')} />
@@ -3931,7 +4393,6 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                     profile={profile}
                     greeting={greeting}
                     onOpenProfile={onOpenProfile}
-                    onOpenThemes={onOpenThemes}
                     onOpenSearch={onOpenSearch}
                     onOpenInfo={() => setIsInfoModalOpen(true)}
                     isEditingWidgets={isEditingWidgets}
@@ -3985,7 +4446,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         subtitle="Prayer Times" 
                         accentColor="#10b981"
                     />
-                    {WIDGET_REGISTRY.prayer('default', 'glass')}
+                    {WIDGET_REGISTRY.prayer('default', settings.globalWidgetStyle || 'glass')}
                 </div>
 
                 {/* 2. Hadith of the Day */}
@@ -3996,7 +4457,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         subtitle="Hadith of the Day" 
                         accentColor="#f59e0b"
                     />
-                    {WIDGET_REGISTRY.hadith('default', 'glass')}
+                    {WIDGET_REGISTRY.hadith('default', settings.globalWidgetStyle || 'glass')}
                 </div>
 
                 {/* 3. App Sections - Completely Redesigned Premium Layout */}
@@ -4008,184 +4469,388 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         accentColor="#6366f1"
                     />
 
-                    <div className="relative overflow-hidden bg-black/40 dark:bg-black/60 rounded-[32px] border border-white/[0.08] p-5 flex flex-col gap-4 select-none shadow-[0_15px_35px_rgba(0,0,0,0.3)]" dir="rtl">
-                        {/* Liquid Glowing Blobs Background inside this panel! */}
-                        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                            {/* Blue/Cyan Liquid Blob */}
-                            <motion.div 
-                                animate={{ 
-                                    x: [0, 30, -20, 0], 
-                                    y: [0, -20, 30, 0],
-                                    borderRadius: [
-                                        "30% 70% 70% 30% / 30% 30% 70% 70%",
-                                        "50% 50% 20% 80% / 20% 80% 30% 70%",
-                                        "30% 70% 70% 30% / 30% 30% 70% 70%"
-                                    ]
-                                }}
-                                transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-                                className="absolute -right-10 -top-10 w-44 h-44 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-cyan-400/20 blur-[35px]"
-                            />
-                            
-                            {/* Indigo/Purple Liquid Blob */}
-                            <motion.div 
-                                animate={{ 
-                                    x: [0, -30, 20, 0], 
-                                    y: [0, 30, -20, 0],
-                                    borderRadius: [
-                                        "50% 50% 30% 70% / 50% 60% 40% 60%",
-                                        "30% 70% 70% 30% / 40% 30% 70% 60%",
-                                        "50% 50% 30% 70% / 50% 60% 40% 60%"
-                                    ]
-                                }}
-                                transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
-                                className="absolute -left-10 -bottom-10 w-44 h-44 bg-gradient-to-tr from-indigo-500/20 via-purple-500/15 to-pink-500/20 blur-[35px]"
-                            />
-                        </div>
+                    <div className="w-full relative">
+                        {/* Customizer gear button when not editing */}
+                        {!isEditingSectionsShape && (
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); setIsEditingSectionsShape(true); }}
+                                className="absolute top-4 left-4 p-2 rounded-full bg-black/40 backdrop-blur-md text-white border border-white/20 z-30 hover:bg-black/60 transition-all shadow-md active:scale-95 animate-pulse"
+                            >
+                                <Settings2 className="w-3.5 h-3.5" />
+                            </button>
+                        )}
 
-                        {/* Frosted Glass Overlay */}
-                        <div className="absolute inset-0 z-10 bg-white/[0.02] dark:bg-black/[0.1] backdrop-blur-[24px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] pointer-events-none rounded-[32px]" />
-
-                        {/* Real Content Layer - relative z-20 */}
-                        <div className="relative z-20 flex flex-col gap-4">
-                            {/* Top Bento Grid for Core Features */}
-                            <div className="grid grid-cols-2 gap-3.5 w-full">
-                                {/* Quran Card (Large) - Frosted glass with green gradient text & neon glow on hover */}
-                                <motion.div
-                                    whileHover={{ scale: 1.02, translateY: -2 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => {
-                                        if ('vibrate' in navigator) navigator.vibrate(8);
-                                        onNavigate('quran');
-                                    }}
-                                    className="row-span-2 col-span-1 bg-white/[0.04] dark:bg-white/[0.02] border border-white/10 hover:border-emerald-500/30 rounded-[28px] p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)]"
-                                >
-                                    <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-[25px] -mr-8 -mt-8 pointer-events-none transition-all group-hover:bg-emerald-500/20" />
-                                    <div className="w-14 h-14 rounded-[18px] bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 flex items-center justify-center mb-3 relative z-10 group-hover:-translate-y-1 transition-transform shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                                        <BookOpen className="w-7 h-7 text-emerald-400" strokeWidth={1.5} />
-                                    </div>
-                                    <h3 className="text-sm font-black text-white mb-1 z-10 group-hover:text-emerald-300 transition-colors">المصحف الشريف</h3>
-                                    <p className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-wider z-10">قراءة وتدبر</p>
-                                </motion.div>
-
-                                {/* Audio Card */}
-                                <motion.div
-                                    whileHover={{ scale: 1.02, translateY: -2 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => {
-                                        if ('vibrate' in navigator) navigator.vibrate(8);
-                                        onNavigate('audio');
-                                    }}
-                                    className="col-span-1 bg-white/[0.04] dark:bg-white/[0.02] border border-white/10 hover:border-indigo-500/30 rounded-[22px] p-4 flex flex-col justify-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)]"
-                                >
-                                    <div className="absolute bottom-0 left-0 w-20 h-20 bg-indigo-500/10 rounded-full blur-[20px] -ml-6 -mb-6 pointer-events-none group-hover:bg-indigo-500/20 transition-all" />
-                                    <div className="flex items-center gap-3 relative z-10 w-full">
-                                        <div className="w-10 h-10 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-[0_0_12px_rgba(99,102,241,0.2)]">
-                                            <Headphones className="w-5 h-5 text-indigo-400" />
-                                        </div>
-                                        <div className="flex flex-col text-right">
-                                            <span className="text-xs font-black text-white group-hover:text-indigo-300 transition-colors">الصوتيات</span>
-                                            <span className="text-[8px] font-bold text-indigo-400/80 uppercase tracking-widest mt-0.5">تلاوات خاشعة</span>
-                                        </div>
-                                    </div>
-                                </motion.div>
-
-                                {/* Duas Card */}
-                                <motion.div
-                                    whileHover={{ scale: 1.02, translateY: -2 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => {
-                                        if ('vibrate' in navigator) navigator.vibrate(8);
-                                        onNavigate('duas');
-                                    }}
-                                    className="col-span-1 bg-white/[0.04] dark:bg-white/[0.02] border border-white/10 hover:border-rose-500/30 rounded-[22px] p-4 flex flex-col justify-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)]"
-                                >
-                                    <div className="absolute bottom-0 right-0 w-20 h-20 bg-rose-500/10 rounded-full blur-[20px] -mr-6 -mb-6 pointer-events-none group-hover:bg-rose-500/20 transition-all" />
-                                    <div className="flex items-center justify-between relative z-10 w-full">
-                                        <div className="flex flex-col text-right">
-                                            <span className="text-xs font-black text-white group-hover:text-rose-300 transition-colors">الأذكار</span>
-                                            <span className="text-[8px] font-bold text-rose-400/80 uppercase tracking-widest mt-0.5">حصن المسلم</span>
-                                        </div>
-                                        <div className="w-10 h-10 rounded-xl bg-rose-500/10 dark:bg-rose-500/20 border border-rose-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-[0_0_12px_rgba(244,63,94,0.2)]">
-                                            <Heart className="w-5 h-5 text-rose-400" />
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            </div>
-
-                            {/* Middle Action Bar for specific tools */}
-                            <div className="grid grid-cols-2 gap-3.5 w-full">
-                                <motion.div
-                                    whileHover={{ scale: 1.02, translateY: -1 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => {
-                                        if ('vibrate' in navigator) navigator.vibrate(8);
-                                        onNavigate('tasbih');
-                                    }}
-                                    className="col-span-1 bg-white/[0.03] dark:bg-white/[0.01] border border-white/[0.08] hover:border-amber-500/30 rounded-[18px] p-3 flex items-center gap-3 cursor-pointer transition-all group shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
-                                >
-                                    <div className="w-8.5 h-8.5 rounded-full bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform shadow-[0_0_10px_rgba(245,158,11,0.15)]">
-                                        <Sparkles className="w-4 h-4 text-amber-400" />
-                                    </div>
-                                    <span className="text-xs font-black text-white group-hover:text-amber-300 transition-colors">السبحة</span>
-                                </motion.div>
-
-                                <motion.div
-                                    whileHover={{ scale: 1.02, translateY: -1 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => {
-                                        if ('vibrate' in navigator) navigator.vibrate(8);
-                                        setView('qibla');
-                                    }}
-                                    className="col-span-1 bg-white/[0.03] dark:bg-white/[0.01] border border-white/[0.08] hover:border-blue-500/30 rounded-[18px] p-3 flex items-center gap-3 cursor-pointer transition-all group shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
-                                >
-                                    <div className="w-8.5 h-8.5 rounded-full bg-blue-500/10 dark:bg-blue-500/20 border border-blue-500/20 flex items-center justify-center shrink-0 group-hover:-rotate-12 transition-transform shadow-[0_0_10px_rgba(59,130,246,0.15)]">
-                                        <Compass className="w-4 h-4 text-blue-400" />
-                                    </div>
-                                    <span className="text-xs font-black text-white group-hover:text-blue-300 transition-colors">القبلة</span>
-                                </motion.div>
-                            </div>
-
-                            {/* Horizontal Scroll Tools List */}
-                            <div className="w-full -mx-4 px-4 select-none touch-pan-x overflow-x-auto no-scrollbar pt-1">
-                                <div className="flex items-center gap-4.5 w-max pr-1 pl-4">
-                                    {[
-                                        { id: 'quran_radio', label: 'إذاعات القرآن', icon: Radio, bg: 'bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40', color: 'text-teal-400' },
-                                        { id: 'asmaul_husna', label: 'أسماء الله', icon: Star, bg: 'bg-yellow-500/10 border-yellow-500/20 hover:border-yellow-500/40', color: 'text-yellow-400' },
-                                        { id: 'hadith_search', label: 'بحث الحديث', icon: Search, bg: 'bg-purple-500/10 border-purple-500/20 hover:border-purple-500/40', color: 'text-purple-400' },
-                                        { id: 'sunnah_guide', label: 'السنن', icon: Flame, bg: 'bg-orange-500/10 border-orange-500/20 hover:border-orange-500/40', color: 'text-orange-400' },
-                                        { id: 'istikhara', label: 'الاستخارة', icon: Sparkles, bg: 'bg-pink-500/10 border-pink-500/20 hover:border-pink-500/40', color: 'text-pink-400' },
-                                        { id: 'prophets', label: 'قصص', icon: BookHeart, bg: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40', color: 'text-emerald-400' },
-                                        { id: 'arab_chronicles', label: 'تاريخ', icon: History, bg: 'bg-amber-500/10 border-amber-500/20 hover:border-amber-500/40', color: 'text-amber-400' },
-                                        { id: 'settings', label: 'الإعدادات', icon: SettingsIcon, bg: 'bg-white/10 border-white/20 hover:border-white/40', color: 'text-zinc-300', isTab: true }
-                                    ].map((item, idx) => {
-                                        const IconNode = item.icon;
-                                        return (
+                        <div className={`transition-all duration-700 ${isEditingSectionsShape ? 'opacity-85 scale-95' : 'opacity-100 scale-100'}`}>
+                            <div className={`relative overflow-hidden rounded-[32px] p-5 flex flex-col gap-4 select-none transition-all duration-500 ${
+                                (settings.globalWidgetStyle || 'glass') === 'siri' ? 'bg-black/90 dark:bg-black/95 backdrop-blur-[45px] border border-white/12 dark:border-white/[0.06] shadow-[0_20px_50px_rgba(0,0,0,0.8)] text-white' :
+                                (settings.globalWidgetStyle || 'glass') === 'neon' ? 'bg-[#111] backdrop-blur-md border border-[var(--theme-accent)]/30 ring-1 ring-[var(--theme-accent)]/20 shadow-[0_0_40px_var(--theme-accent-glow)] text-white' :
+                                (settings.globalWidgetStyle || 'glass') === 'monochrome' ? 'bg-gray-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm text-zinc-900 dark:text-zinc-100' :
+                                (settings.globalWidgetStyle || 'glass') === 'minimalist' ? 'bg-transparent border border-zinc-200/50 dark:border-zinc-800/50 shadow-none text-[var(--card-text)]' :
+                                (settings.globalWidgetStyle || 'glass') === 'midnight' ? 'bg-zinc-950 border border-zinc-800 shadow-2xl text-white' :
+                                (settings.globalWidgetStyle || 'glass') === 'sunset' ? 'bg-gradient-to-br from-orange-500/10 via-rose-500/10 to-purple-500/10 border border-orange-500/20 shadow-lg text-white' :
+                                (settings.globalWidgetStyle || 'glass') === 'bordered' ? 'bg-transparent border-2 border-zinc-200 dark:border-zinc-800 shadow-none text-[var(--card-text)]' :
+                                // fallback to activeSectionsShape if glass or default
+                                (activeSectionsShape === 'classic' ? 'bg-amber-950/20 dark:bg-amber-950/15 border border-amber-500/20 shadow-[inset_0_1px_2px_rgba(245,158,11,0.05)] shadow-[0_15px_35px_rgba(0,0,0,0.3)] text-amber-100' :
+                                 activeSectionsShape === 'modern' ? 'bg-slate-950/60 border border-slate-800 shadow-[0_15px_35px_rgba(0,0,0,0.3)] text-slate-100' :
+                                 activeSectionsShape === 'minimal' ? 'bg-transparent border border-zinc-800 shadow-none text-zinc-300' :
+                                 activeSectionsShape === 'neon' ? 'bg-black/70 border border-indigo-500/30 shadow-[0_0_25px_rgba(99,102,241,0.2)] text-indigo-100' :
+                                 'bg-black/40 dark:bg-black/60 border border-white/[0.08] shadow-[0_15px_35px_rgba(0,0,0,0.3)] text-white') // liquid_glass
+                            }`} dir="rtl">
+                                
+                                {/* Siri Ambient Glow for Sections */}
+                                {(settings.globalWidgetStyle || 'glass') === 'siri' && !settings.isSeniorMode && (
+                                    <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-[32px] z-0 opacity-40">
+                                        {/* Siri Vibrant Red Blob */}
+                                        {!settings.reducedMotion && (
                                             <motion.div
-                                                key={item.id}
-                                                whileHover={{ scale: 1.05 }}
-                                                whileTap={{ scale: 0.95 }}
-                                                onClick={() => {
-                                                    if ('vibrate' in navigator) navigator.vibrate(5);
-                                                    if (item.isTab) {
-                                                        onNavigate(item.id as Tab);
-                                                    } else {
-                                                        setView(item.id as any);
-                                                    }
+                                                animate={{
+                                                    x: [-20, 20, -10, -20],
+                                                    y: [-20, 15, -25, -20],
+                                                    scale: [1, 1.25, 0.9, 1],
                                                 }}
-                                                className="flex flex-col items-center gap-2 cursor-pointer w-16 group"
-                                            >
-                                                <div className={`w-13 h-13 rounded-[18px] ${item.bg} flex items-center justify-center shadow-sm border group-hover:shadow-md transition-all group-active:scale-95 group-hover:-translate-y-1`}>
-                                                    <IconNode className={`w-5.5 h-5.5 ${item.color} group-hover:scale-110 transition-transform`} strokeWidth={1.5} />
+                                                transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                                                className="absolute -right-6 -top-6 w-36 h-36 rounded-full bg-[#EA4335]/20 blur-[25px]"
+                                            />
+                                        )}
+                                        {/* Siri Vibrant Green Blob */}
+                                        {!settings.reducedMotion && (
+                                            <motion.div
+                                                animate={{
+                                                    x: [20, -15, 15, 20],
+                                                    y: [15, -20, 20, 15],
+                                                    scale: [0.9, 1.2, 0.95, 0.9],
+                                                }}
+                                                transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                                                className="absolute -left-8 -bottom-8 w-36 h-36 rounded-full bg-[#34A853]/15 blur-[25px]"
+                                            />
+                                        )}
+                                        {/* Siri Vibrant Blue Blob */}
+                                        {!settings.reducedMotion && (
+                                            <motion.div
+                                                animate={{
+                                                    x: [-25, 15, -15, -25],
+                                                    y: [20, -15, 15, 20],
+                                                    scale: [0.95, 1.15, 0.9, 0.95],
+                                                }}
+                                                transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+                                                className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-[#4285F4]/20 blur-[25px]"
+                                            />
+                                        )}
+                                        {/* Siri Vibrant Yellow Blob */}
+                                        {!settings.reducedMotion && (
+                                            <motion.div
+                                                animate={{
+                                                    x: [15, -20, 10, 15],
+                                                    y: [-15, 10, -10, -15],
+                                                    scale: [1.1, 0.9, 1.15, 1.1],
+                                                }}
+                                                transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+                                                className="absolute -left-6 -top-6 w-36 h-36 rounded-full bg-[#FBBC05]/15 blur-[25px]"
+                                            />
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Background Blobs for specific styles */}
+                                {(settings.globalWidgetStyle || 'glass') === 'glass' && activeSectionsShape === 'liquid_glass' && (
+                                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                                        <motion.div 
+                                            animate={{ 
+                                                x: [0, 30, -20, 0], 
+                                                y: [0, -20, 30, 0],
+                                                borderRadius: [
+                                                    "30% 70% 70% 30% / 30% 30% 70% 70%",
+                                                    "50% 50% 20% 80% / 20% 80% 30% 70%",
+                                                    "30% 70% 70% 30% / 30% 30% 70% 70%"
+                                                ]
+                                            }}
+                                            transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+                                            className="absolute -right-10 -top-10 w-44 h-44 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-cyan-400/20 blur-[35px]"
+                                        />
+                                        <motion.div 
+                                            animate={{ 
+                                                x: [0, -30, 20, 0], 
+                                                y: [0, 30, -20, 0],
+                                                borderRadius: [
+                                                    "50% 50% 30% 70% / 50% 60% 40% 60%",
+                                                    "30% 70% 70% 30% / 40% 30% 70% 60%",
+                                                    "50% 50% 30% 70% / 50% 60% 40% 60%"
+                                                ]
+                                            }}
+                                            transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
+                                            className="absolute -left-10 -bottom-10 w-44 h-44 bg-gradient-to-tr from-indigo-500/20 via-purple-500/15 to-pink-500/20 blur-[35px]"
+                                        />
+                                    </div>
+                                )}
+                                {(settings.globalWidgetStyle || 'glass') === 'glass' && activeSectionsShape === 'neon' && (
+                                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                                        <div className="absolute -top-10 -left-10 w-40 h-40 bg-indigo-500/10 rounded-full blur-[40px]" />
+                                        <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-pink-500/10 rounded-full blur-[40px]" />
+                                    </div>
+                                )}
+                                {(settings.globalWidgetStyle || 'glass') === 'glass' && activeSectionsShape === 'classic' && (
+                                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(245,158,11,0.05),transparent_70%)]" />
+                                    </div>
+                                )}
+
+                                {/* Frosted Glass Overlay for glass style */}
+                                {(settings.globalWidgetStyle || 'glass') === 'glass' && activeSectionsShape === 'liquid_glass' && (
+                                    <div className="absolute inset-0 z-10 bg-white/[0.02] dark:bg-black/[0.1] backdrop-blur-[24px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] pointer-events-none rounded-[32px]" />
+                                )}
+
+                                {/* Content Grid */}
+                                <div className="relative z-20 flex flex-col gap-4">
+                                    <div className="grid grid-cols-2 gap-3.5 w-full">
+                                        {/* Quran Card */}
+                                        <motion.div
+                                            whileHover={{ scale: 1.02, translateY: -2 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                                onNavigate('quran');
+                                            }}
+                                            className={`row-span-2 col-span-1 border rounded-[28px] p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)] ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-950/10 hover:bg-amber-950/20 border-amber-500/20' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-900/30 hover:bg-slate-900/50 border-slate-800' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800' :
+                                                activeSectionsShape === 'neon' ? 'bg-zinc-950/85 hover:bg-indigo-950/45 border-indigo-500/20 hover:border-indigo-400' :
+                                                'bg-white/[0.04] dark:bg-white/[0.02] border-white/10 hover:border-emerald-500/30' // liquid_glass
+                                            }`}
+                                        >
+                                            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-[25px] -mr-8 -mt-8 pointer-events-none transition-all group-hover:bg-emerald-500/20" />
+                                            <div className={`w-14 h-14 rounded-[18px] flex items-center justify-center mb-3 relative z-10 group-hover:-translate-y-1 transition-transform border ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-800/50 border-slate-700 text-slate-300' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800 text-[var(--card-text)]' :
+                                                activeSectionsShape === 'neon' ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.3)]' :
+                                                'bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/20 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                                            }`}>
+                                                <BookOpen className="w-7 h-7" strokeWidth={1.5} />
+                                            </div>
+                                            <h3 className={`text-sm font-black mb-1 z-10 transition-colors ${
+                                                activeSectionsShape === 'classic' ? 'text-amber-100 group-hover:text-amber-300 font-amiri text-base' :
+                                                activeSectionsShape === 'neon' ? 'text-white group-hover:text-indigo-300' :
+                                                'text-white group-hover:text-emerald-300'
+                                            }`}>المصحف الشريف</h3>
+                                            <p className={`text-[9px] font-bold uppercase tracking-wider z-10 ${
+                                                activeSectionsShape === 'classic' ? 'text-amber-500/80' :
+                                                'text-emerald-400/80'
+                                            }`}>قراءة وتدبر</p>
+                                        </motion.div>
+
+                                        {/* Audio Card */}
+                                        <motion.div
+                                            whileHover={{ scale: 1.02, translateY: -2 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                                onNavigate('audio');
+                                            }}
+                                            className={`col-span-1 border rounded-[22px] p-4 flex flex-col justify-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)] ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-950/10 hover:bg-amber-950/20 border-amber-500/20' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-900/30 hover:bg-slate-900/50 border-slate-800' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800' :
+                                                activeSectionsShape === 'neon' ? 'bg-zinc-950/85 hover:bg-indigo-950/45 border-indigo-500/20 hover:border-indigo-400' :
+                                                'bg-white/[0.04] dark:bg-white/[0.02] border-white/10 hover:border-indigo-500/30'
+                                            }`}
+                                        >
+                                            <div className="absolute bottom-0 left-0 w-20 h-20 bg-indigo-500/10 rounded-full blur-[20px] -ml-6 -mb-6 pointer-events-none group-hover:bg-indigo-500/20 transition-all" />
+                                            <div className="flex items-center gap-3 relative z-10 w-full">
+                                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border ${
+                                                    activeSectionsShape === 'classic' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]' :
+                                                    activeSectionsShape === 'modern' ? 'bg-slate-800/50 border-slate-700 text-slate-300' :
+                                                    activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800 text-[var(--card-text)]' :
+                                                    activeSectionsShape === 'neon' ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.25)]' :
+                                                    'bg-indigo-500/10 dark:bg-indigo-500/20 border-indigo-500/20 text-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.2)]'
+                                                }`}>
+                                                    <Headphones className="w-5 h-5" />
                                                 </div>
-                                                <span className="text-[10px] font-bold text-zinc-300 group-hover:text-white transition-colors truncate w-full text-center tracking-tight">
-                                                    {item.label}
-                                                </span>
-                                            </motion.div>
-                                        );
-                                    })}
+                                                <div className="flex flex-col text-right">
+                                                    <span className={`text-xs font-black text-white group-hover:text-indigo-300 transition-colors ${activeSectionsShape === 'classic' ? 'font-amiri text-sm' : ''}`}>الصوتيات</span>
+                                                    <span className={`text-[8px] font-bold uppercase tracking-widest mt-0.5 ${activeSectionsShape === 'classic' ? 'text-amber-500/70' : 'text-indigo-400/80'}`}>تلاوات خاشعة</span>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+
+                                        {/* Duas Card */}
+                                        <motion.div
+                                            whileHover={{ scale: 1.02, translateY: -2 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                                onNavigate('duas');
+                                            }}
+                                            className={`col-span-1 border rounded-[22px] p-4 flex flex-col justify-center cursor-pointer transition-all relative overflow-hidden group shadow-[0_8px_32px_rgba(0,0,0,0.1)] ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-950/10 hover:bg-amber-950/20 border-amber-500/20' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-900/30 hover:bg-slate-900/50 border-slate-800' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800' :
+                                                activeSectionsShape === 'neon' ? 'bg-zinc-950/85 hover:bg-indigo-950/45 border-indigo-500/20 hover:border-indigo-400' :
+                                                'bg-white/[0.04] dark:bg-white/[0.02] border-white/10 hover:border-rose-500/30'
+                                            }`}
+                                        >
+                                            <div className="absolute bottom-0 right-0 w-20 h-20 bg-rose-500/10 rounded-full blur-[20px] -mr-6 -mb-6 pointer-events-none group-hover:bg-rose-500/20 transition-all" />
+                                            <div className="flex items-center justify-between relative z-10 w-full">
+                                                <div className="flex flex-col text-right">
+                                                    <span className={`text-xs font-black text-white group-hover:text-rose-300 transition-colors ${activeSectionsShape === 'classic' ? 'font-amiri text-sm' : ''}`}>الأذكار</span>
+                                                    <span className={`text-[8px] font-bold uppercase tracking-widest mt-0.5 ${activeSectionsShape === 'classic' ? 'text-amber-500/70' : 'text-rose-400/80'}`}>حصن المسلم</span>
+                                                </div>
+                                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border ${
+                                                    activeSectionsShape === 'classic' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]' :
+                                                    activeSectionsShape === 'modern' ? 'bg-slate-800/50 border-slate-700 text-slate-300' :
+                                                    activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800 text-[var(--card-text)]' :
+                                                    activeSectionsShape === 'neon' ? 'bg-pink-500/20 border-pink-500/40 text-pink-400 shadow-[0_0_12px_rgba(244,63,94,0.25)]' :
+                                                    'bg-rose-500/10 dark:bg-rose-500/20 border-rose-500/20 text-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.2)]'
+                                                }`}>
+                                                    <Heart className="w-5 h-5" />
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    </div>
+
+                                    {/* Middle Action Bar */}
+                                    <div className="grid grid-cols-2 gap-3.5 w-full">
+                                        <motion.div
+                                            whileHover={{ scale: 1.02, translateY: -1 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                                onNavigate('tasbih');
+                                            }}
+                                            className={`col-span-1 border rounded-[18px] p-3 flex items-center gap-3 cursor-pointer transition-all group shadow-[0_4px_12px_rgba(0,0,0,0.05)] ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-950/10 hover:bg-amber-950/20 border-amber-500/10 hover:border-amber-500/30' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-900/30 hover:bg-slate-900/50 border-slate-800' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800' :
+                                                activeSectionsShape === 'neon' ? 'bg-zinc-950/85 hover:bg-indigo-950/45 border-indigo-500/20 hover:border-amber-500/30' :
+                                                'bg-white/[0.03] dark:bg-white/[0.01] border-white/[0.08] hover:border-amber-500/30'
+                                            }`}
+                                        >
+                                            <div className={`w-8.5 h-8.5 rounded-full flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform border ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-800/50 border-slate-700 text-slate-300' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800 text-[var(--card-text)]' :
+                                                activeSectionsShape === 'neon' ? 'bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)]' :
+                                                'bg-amber-500/10 dark:bg-amber-500/20 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]'
+                                            }`}>
+                                                <Sparkles className="w-4 h-4" />
+                                            </div>
+                                            <span className={`text-xs font-black text-white group-hover:text-amber-300 transition-colors ${activeSectionsShape === 'classic' ? 'font-amiri text-sm' : ''}`}>السبحة</span>
+                                        </motion.div>
+
+                                        <motion.div
+                                            whileHover={{ scale: 1.02, translateY: -1 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                                setView('qibla');
+                                            }}
+                                            className={`col-span-1 border rounded-[18px] p-3 flex items-center gap-3 cursor-pointer transition-all group shadow-[0_4px_12px_rgba(0,0,0,0.05)] ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-950/10 hover:bg-amber-950/20 border-amber-500/10 hover:border-amber-500/30' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-900/30 hover:bg-slate-900/50 border-slate-800' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800' :
+                                                activeSectionsShape === 'neon' ? 'bg-zinc-950/85 hover:bg-indigo-950/45 border-indigo-500/20 hover:border-blue-500/30' :
+                                                'bg-white/[0.03] dark:bg-white/[0.01] border-white/[0.08] hover:border-blue-500/30'
+                                            }`}
+                                        >
+                                            <div className={`w-8.5 h-8.5 rounded-full flex items-center justify-center shrink-0 group-hover:-rotate-12 transition-transform border ${
+                                                activeSectionsShape === 'classic' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]' :
+                                                activeSectionsShape === 'modern' ? 'bg-slate-800/50 border-slate-700 text-slate-300' :
+                                                activeSectionsShape === 'minimal' ? 'bg-transparent border-zinc-800 text-[var(--card-text)]' :
+                                                activeSectionsShape === 'neon' ? 'bg-blue-500/20 border-blue-500/40 text-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.25)]' :
+                                                'bg-blue-500/10 dark:bg-blue-500/20 border-blue-500/20 text-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.15)]'
+                                            }`}>
+                                                <Compass className="w-4 h-4" />
+                                            </div>
+                                            <span className={`text-xs font-black text-white group-hover:text-blue-300 transition-colors ${activeSectionsShape === 'classic' ? 'font-amiri text-sm' : ''}`}>القبلة</span>
+                                        </motion.div>
+                                    </div>
+
+                                    {/* Scrollable horizontal Tools list */}
+                                    <div className="w-full -mx-4 px-4 select-none touch-pan-x overflow-x-auto no-scrollbar pt-1">
+                                        <div className="flex items-center gap-4.5 w-max pr-1 pl-4">
+                                            {[
+                                                { id: 'quran_radio', label: 'إذاعات القرآن', icon: Radio, bg: 'bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40', color: 'text-teal-400' },
+                                                { id: 'asmaul_husna', label: 'أسماء الله', icon: Star, bg: 'bg-yellow-500/10 border-yellow-500/20 hover:border-yellow-500/40', color: 'text-yellow-400' },
+                                                { id: 'hadith_search', label: 'بحث الحديث', icon: Search, bg: 'bg-purple-500/10 border-purple-500/20 hover:border-purple-500/40', color: 'text-purple-400' },
+                                                { id: 'sunnah_guide', label: 'السنن', icon: Flame, bg: 'bg-orange-500/10 border-orange-500/20 hover:border-orange-500/40', color: 'text-orange-400' },
+                                                { id: 'istikhara', label: 'الاستخارة', icon: Sparkles, bg: 'bg-pink-500/10 border-pink-500/20 hover:border-pink-500/40', color: 'text-pink-400' },
+                                                { id: 'prophets', label: 'قصص', icon: BookHeart, bg: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40', color: 'text-emerald-400' },
+                                                { id: 'arab_chronicles', label: 'تاريخ', icon: History, bg: 'bg-amber-500/10 border-amber-500/20 hover:border-amber-500/40', color: 'text-amber-400' },
+                                                { id: 'widgets', label: 'الودجت', icon: LayoutGrid, bg: 'bg-indigo-500/10 border-indigo-500/20 hover:border-indigo-500/40', color: 'text-indigo-400', isTab: true },
+                                                { id: 'settings', label: 'الإعدادات', icon: SettingsIcon, bg: 'bg-white/10 border-white/20 hover:border-white/40', color: 'text-zinc-300', isTab: true }
+                                            ].map((item, idx) => {
+                                                const IconNode = item.icon;
+                                                return (
+                                                    <motion.div
+                                                        key={item.id}
+                                                        whileHover={{ scale: 1.05 }}
+                                                        whileTap={{ scale: 0.95 }}
+                                                        onClick={() => {
+                                                            if ('vibrate' in navigator) navigator.vibrate(5);
+                                                            if (item.isTab) {
+                                                                onNavigate(item.id as Tab);
+                                                            } else {
+                                                                setView(item.id as any);
+                                                            }
+                                                        }}
+                                                        className="flex flex-col items-center gap-2 cursor-pointer w-16 group"
+                                                    >
+                                                        <div className={`w-13 h-13 rounded-[18px] ${item.bg} flex items-center justify-center shadow-sm border group-hover:shadow-md transition-all group-active:scale-95 group-hover:-translate-y-1 ${
+                                                            activeSectionsShape === 'classic' ? 'border-amber-500/20 bg-amber-500/5' :
+                                                            activeSectionsShape === 'minimal' ? 'border-zinc-800' :
+                                                            ''
+                                                        }`}>
+                                                            <IconNode className={`w-5.5 h-5.5 ${
+                                                                activeSectionsShape === 'classic' ? 'text-amber-400' : item.color
+                                                            } group-hover:scale-110 transition-transform`} strokeWidth={1.5} />
+                                                        </div>
+                                                        <span className={`text-[10px] font-bold text-zinc-300 group-hover:text-white transition-colors truncate w-full text-center tracking-tight ${activeSectionsShape === 'classic' ? 'font-amiri text-[11px]' : ''}`}>
+                                                            {item.label}
+                                                        </span>
+                                                    </motion.div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        {/* Interactive shape navigation overlay */}
+                        {isEditingSectionsShape && (
+                           <div className="absolute inset-x-0 inset-y-0 flex items-center justify-between pointer-events-none z-50">
+                              <button 
+                                  onClick={(e) => { e.stopPropagation(); setPreviewSectionsShapeIndex((prev) => (prev + 1) % SECTIONS_SHAPES.length); }} 
+                                  className="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center -mr-3 hover:bg-black/80 text-white shadow-xl transition-transform active:scale-95 border border-white/10"
+                              >
+                                  <ChevronRight className="w-5 h-5" />
+                              </button>
+                              
+                              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-1.5">
+                                   <span className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 bg-black/80 text-white rounded-full backdrop-blur-md border border-white/10">
+                                       {SECTIONS_SHAPES[previewSectionsShapeIndex] === 'liquid_glass' ? 'الزجاج المائع ✦' : 
+                                        SECTIONS_SHAPES[previewSectionsShapeIndex] === 'classic' ? 'الكلاسيكي الإسلامي ⚜️' : 
+                                        SECTIONS_SHAPES[previewSectionsShapeIndex] === 'modern' ? 'العصري العملي' : 
+                                        SECTIONS_SHAPES[previewSectionsShapeIndex] === 'minimal' ? 'البسيط الهادئ' : 
+                                        SECTIONS_SHAPES[previewSectionsShapeIndex] === 'neon' ? 'النيون المشع ⚡' : 
+                                        SECTIONS_SHAPES[previewSectionsShapeIndex]}
+                                   </span>
+                                   <button 
+                                       onClick={(e) => { e.stopPropagation(); handleSaveSectionsShape(); }} 
+                                       className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-[10px] rounded-full shadow-lg transition-transform active:scale-95"
+                                   >
+                                       تثبيت الشكل
+                                   </button>
+                              </div>
+
+                              <button 
+                                  onClick={(e) => { e.stopPropagation(); setPreviewSectionsShapeIndex((prev) => (prev - 1 + SECTIONS_SHAPES.length) % SECTIONS_SHAPES.length); }} 
+                                  className="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center -ml-3 hover:bg-black/80 text-white shadow-xl transition-transform active:scale-95 border border-white/10"
+                              >
+                                  <ChevronLeft className="w-5 h-5" />
+                              </button>
+                           </div>
+                        )}
                     </div>
                 </div>
 
@@ -4197,7 +4862,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         subtitle="Ramadan Countdown" 
                         accentColor="#ec4899"
                     />
-                    {WIDGET_REGISTRY.ramadan('large', 'glass')}
+                    {WIDGET_REGISTRY.ramadan('large', settings.globalWidgetStyle || 'glass')}
                 </div>
 
                 {/* 5. Find Nearby Mosque Finder */}
@@ -4208,31 +4873,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                         subtitle="Nearby Mosques" 
                         accentColor="#14b8a6"
                     />
-                    <motion.a
-                        href="https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B3%D8%AC%D8%AF"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        whileHover={{ scale: 1.01, y: -1 }}
-                        whileTap={{ scale: 0.99 }}
-                        className="w-full flex items-center justify-between p-4 px-4.5 rounded-3xl bg-gradient-to-l from-emerald-500/[0.04] to-transparent border border-emerald-500/10 hover:border-emerald-500/20 shadow-premium transition-all relative overflow-hidden group cursor-pointer text-right"
-                    >
-                        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
-                        <div className="absolute left-0 top-0 w-24 h-full bg-gradient-to-r from-emerald-500/[0.02] to-transparent pointer-events-none" />
-                        
-                        <div className="flex items-center gap-3 relative z-10">
-                            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shadow-inner group-hover:scale-105 transition-all">
-                                <MapPin className="w-4.5 h-4.5" />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-xs font-black text-[var(--card-text)] group-hover:text-emerald-300 transition-colors">العثور على أقرب مسجد</span>
-                                <span className="text-[9px] text-[var(--card-text-muted)] font-bold mt-0.5">فتح خرائط Google لتحديد أقرب المساجد من حولك لأداء الصلاة</span>
-                            </div>
-                        </div>
-
-                        <div className="w-7 h-7 rounded-xl bg-[var(--card-bg)] hover:bg-gray-50 dark:hover:bg-zinc-800 border border-[var(--card-border)] flex items-center justify-center text-[var(--card-text-muted)] group-hover:text-emerald-400 transition-colors">
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                        </div>
-                    </motion.a>
+                    {WIDGET_REGISTRY.mosque('large', settings.globalWidgetStyle || 'glass')}
                 </div>
 
                 <div className="pt-16 pb-12 flex flex-col items-center" style={{ order: 999 }}>
@@ -4297,6 +4938,51 @@ const HomeTab: React.FC<HomeTabProps> = ({ settings, setSettings, profile, setPr
                                     حفظ
                                     <Check className="w-4 h-4" />
                                 </button>
+                            </div>
+                        </div>
+
+                        {/* Style Presets Selector */}
+                        <div className="w-full relative z-10 flex flex-col gap-2 bg-white/[0.02] p-3 rounded-2xl border border-white/5">
+                            <div className="flex items-center gap-1.5 mb-1 justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <Palette className="w-4 h-4 text-[var(--theme-accent)]" />
+                                    <span className="text-[10px] font-black tracking-wider text-gray-300">
+                                        {settings.language === 'en' ? 'WIDGET THEME STYLE' : 'ثيم الودجتز الموحد'}
+                                    </span>
+                                </div>
+                                <span className="text-[9px] font-bold text-[var(--theme-accent)] bg-[var(--theme-accent)]/10 px-2 py-0.5 rounded-full">
+                                    {settings.globalWidgetStyle === 'siri' ? 'Siri Theme ✦' : settings.globalWidgetStyle || 'glass'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory">
+                                {[
+                                    { id: 'glass', nameEn: 'Glassy', nameAr: 'زجاجي' },
+                                    { id: 'siri', nameEn: 'Siri Theme', nameAr: 'ثيم Siri ✦' },
+                                    { id: 'neon', nameEn: 'Neon Glow', nameAr: 'نيون متوهج' },
+                                    { id: 'monochrome', nameEn: 'Monochrome', nameAr: 'أحادي' },
+                                    { id: 'minimalist', nameEn: 'Minimalist', nameAr: 'بسيط' },
+                                    { id: 'midnight', nameEn: 'Midnight', nameAr: 'داكن' },
+                                    { id: 'sunset', nameEn: 'Sunset', nameAr: 'غروب' },
+                                    { id: 'bordered', nameEn: 'Bordered', nameAr: 'بإطار' }
+                                ].map(themeItem => {
+                                    const isSelected = (settings.globalWidgetStyle || 'glass') === themeItem.id;
+                                    return (
+                                        <button
+                                            key={`theme-${themeItem.id}`}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(10);
+                                                setSettings(prev => ({ ...prev, globalWidgetStyle: themeItem.id as any }));
+                                            }}
+                                            className={`px-3 py-1.5 rounded-xl text-[10px] font-black whitespace-nowrap transition-all border snap-center ${
+                                                isSelected 
+                                                    ? 'bg-[var(--theme-accent)] text-black border-[var(--theme-accent)] shadow-[0_0_12px_rgba(var(--theme-accent),0.3)]' 
+                                                    : 'bg-zinc-900 text-gray-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                                            }`}
+                                        >
+                                            {settings.language === 'en' ? themeItem.nameEn : themeItem.nameAr}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 

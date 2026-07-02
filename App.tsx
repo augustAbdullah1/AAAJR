@@ -10,6 +10,7 @@ import AudioQuranTab from './components/tabs/AudioQuranTab';
 import ProfileTab from './components/tabs/ProfileTab';
 import SettingsTab from './components/tabs/SettingsTab';
 import AboutTab from './components/tabs/AboutTab';
+import { WidgetsTab } from './components/tabs/WidgetsTab';
 import PrayerTab from './components/tabs/PrayerTab';
 import Toast from './components/ui/Toast';
 import { AppTour } from './components/ui/AppTour';
@@ -24,7 +25,6 @@ import { Search, Sparkles, Hand, BookMarked, MessageSquareText, ShieldCheck } fr
 import { RandomAyahPlayer } from './components/ui/RandomAyahPlayer';
 import { RandomDuaModal } from './components/ui/RandomDuaModal';
 import { GoodDeedModal } from './components/ui/GoodDeedModal';
-import ThemeSelectorModal from './components/modals/ThemeSelectorModal';
 import { Wind, Play, HandHeart, Gift, Compass, BookOpenCheck } from 'lucide-react';
 
 const App: React.FC = () => {
@@ -62,7 +62,6 @@ const App: React.FC = () => {
     const [isRandomAyahPlayerOpen, setIsRandomAyahPlayerOpen] = useState(false);
     const [isRandomDuaOpen, setIsRandomDuaOpen] = useState(false);
     const [isGoodDeedOpen, setIsGoodDeedOpen] = useState(false);
-    const [isThemeSelectorOpen, setIsThemeSelectorOpen] = useState(false);
 
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
@@ -114,8 +113,27 @@ const App: React.FC = () => {
             setTimeout(() => setShowToast(false), 5000);
         };
 
+        const handleOpenRandomAyah = () => setIsRandomAyahPlayerOpen(true);
+        const handleOpenRandomDua = () => setIsRandomDuaOpen(true);
+        const handleOpenGoodDeed = () => setIsGoodDeedOpen(true);
+        const handleOpenPrayerTimes = () => setShowPrayerTimes(true);
+        const handleOpenGlobalSearch = () => setIsGlobalSearchOpen(true);
+
         window.addEventListener('localStorageQuotaExceeded', handleQuotaExceeded);
-        return () => window.removeEventListener('localStorageQuotaExceeded', handleQuotaExceeded);
+        window.addEventListener('open-random-ayah', handleOpenRandomAyah);
+        window.addEventListener('open-random-dua', handleOpenRandomDua);
+        window.addEventListener('open-good-deed', handleOpenGoodDeed);
+        window.addEventListener('open-prayer-times', handleOpenPrayerTimes);
+        window.addEventListener('open-global-search', handleOpenGlobalSearch);
+
+        return () => {
+            window.removeEventListener('localStorageQuotaExceeded', handleQuotaExceeded);
+            window.removeEventListener('open-random-ayah', handleOpenRandomAyah);
+            window.removeEventListener('open-random-dua', handleOpenRandomDua);
+            window.removeEventListener('open-good-deed', handleOpenGoodDeed);
+            window.removeEventListener('open-prayer-times', handleOpenPrayerTimes);
+            window.removeEventListener('open-global-search', handleOpenGlobalSearch);
+        };
     }, []);
 
     useEffect(() => {
@@ -268,7 +286,6 @@ const App: React.FC = () => {
                                     setIsTabBarVisible={setIsTabBarVisible} 
                                     onOpenPrayerTimes={() => setShowPrayerTimes(true)} 
                                     onOpenProfile={() => setShowProfile(true)}
-                                    onOpenThemes={() => setIsThemeSelectorOpen(true)}
                                     onOpenSearch={() => setIsGlobalSearchOpen(true)}
                                 />;
                             case 'quran':
@@ -316,6 +333,12 @@ const App: React.FC = () => {
                                     profile={profile}
                                     setProfile={setProfile}
                                     onOpenAbout={() => setActiveTab('about')}
+                                    onOpenWidgets={() => setActiveTab('widgets')}
+                                />;
+                            case 'widgets':
+                                return <WidgetsTab 
+                                    onBack={() => setActiveTab('settings')}
+                                    settings={settings}
                                 />;
                             case 'about':
                                 return <AboutTab onBack={() => setActiveTab('settings')} />;
@@ -407,13 +430,7 @@ const App: React.FC = () => {
                 </div>
             )}
 
-            <ThemeSelectorModal 
-                isOpen={isThemeSelectorOpen}
-                onClose={() => setIsThemeSelectorOpen(false)}
-                settings={settings}
-                setSettings={setSettings}
-            />
-            
+
             <GlobalSearchModal 
                 isOpen={isGlobalSearchOpen} 
                 onClose={() => setIsGlobalSearchOpen(false)} 
@@ -467,7 +484,7 @@ const App: React.FC = () => {
                         </motion.div>
                     </AnimatePresence>
                 </div>
-                {isTabBarVisible && !showProfile && !showPrayerTimes && !isThemeSelectorOpen && (
+                {isTabBarVisible && !showProfile && !showPrayerTimes && activeTab !== 'widgets' && (
                     <TabBar 
                         activeTab={activeTab} 
                         setActiveTab={setActiveTab} 
@@ -477,6 +494,7 @@ const App: React.FC = () => {
                         tabOrder={tabOrder}
                         onOpenProfile={() => setShowProfile(true)}
                         profileImage={profile?.profileImage}
+                        profile={profile}
                     />
                 )}
             </div>

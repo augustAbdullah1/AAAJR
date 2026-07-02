@@ -26,7 +26,7 @@ import {
     Headphones, Settings as SettingsIcon, Target, Share2, Copy, 
     BookOpen, Heart, Sparkles, Activity, Sliders, Eye, EyeOff, 
     Volume2, Music, Download, Trophy, BookMarked, Languages, 
-    Sun, Compass, Sparkle, CircleDot, Zap, ChevronDown
+    Sun, Compass, Sparkle, CircleDot, Zap, ChevronDown, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UnifiedHeader } from '../ui/UnifiedHeader';
@@ -208,6 +208,47 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
     const [isModeModalOpen, setIsModeModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeTabSub, setActiveTabSub] = useState<'surahs' | 'bookmarks' | 'history'>('surahs');
+    const [surahFilter, setSurahFilter] = useState<'all' | 'meccan' | 'medinan' | 'juz'>('all');
+
+    const JUZ_LIST = useMemo(() => [
+        { number: 1, name: "الجزء الأول", startSurah: "الفاتحة", page: 1 },
+        { number: 2, name: "الجزء الثاني", startSurah: "البقرة", page: 22 },
+        { number: 3, name: "الجزء الثالث", startSurah: "البقرة", page: 42 },
+        { number: 4, name: "الجزء الرابع", startSurah: "آل عمران", page: 62 },
+        { number: 5, name: "الجزء الخامس", startSurah: "النساء", page: 82 },
+        { number: 6, name: "الجزء السادس", startSurah: "النساء", page: 102 },
+        { number: 7, name: "الجزء السابع", startSurah: "المائدة", page: 121 },
+        { number: 8, name: "الجزء الثامن", startSurah: "الأنعام", page: 142 },
+        { number: 9, name: "الجزء التاسع", startSurah: "الأعراف", page: 162 },
+        { number: 10, name: "الجزء العاشر", startSurah: "الأنفال", page: 182 },
+        { number: 11, name: "الجزء الحادي عشر", startSurah: "التوبة", page: 201 },
+        { number: 12, name: "الجزء الثاني عشر", startSurah: "هود", page: 221 },
+        { number: 13, name: "الجزء الثالث عشر", startSurah: "يوسف", page: 242 },
+        { number: 14, name: "الجزء الرابع عشر", startSurah: "الحجر", page: 262 },
+        { number: 15, name: "الجزء الخامس عشر", startSurah: "الإسراء", page: 282 },
+        { number: 16, name: "الجزء السادس عشر", startSurah: "الكهف", page: 302 },
+        { number: 17, name: "الجزء السابع عشر", startSurah: "الأنبياء", page: 322 },
+        { number: 18, name: "الجزء الثامن عشر", startSurah: "المؤمنون", page: 342 },
+        { number: 19, name: "الجزء التاسع عشر", startSurah: "الفرقان", page: 362 },
+        { number: 20, name: "الجزء العشرون", startSurah: "النمل", page: 382 },
+        { number: 21, name: "الجزء الحادي والعشرون", startSurah: "العنكبوت", page: 402 },
+        { number: 22, name: "الجزء الثاني والعشرون", startSurah: "الأحزاب", page: 422 },
+        { number: 23, name: "الجزء الثالث والعشرون", startSurah: "يس", page: 442 },
+        { number: 24, name: "الجزء الرابع والعشرون", startSurah: "الزمر", page: 462 },
+        { number: 25, name: "الجزء الخامس والعشرون", startSurah: "فصلت", page: 482 },
+        { number: 26, name: "الجزء السادس والعشرون", startSurah: "الأحقاف", page: 502 },
+        { number: 27, name: "الجزء السابع والعشرون", startSurah: "الذاريات", page: 522 },
+        { number: 28, name: "الجزء الثامن والعشرون", startSurah: "المجادلة", page: 542 },
+        { number: 29, name: "الجزء التاسع والعشرون", startSurah: "الملك", page: 562 },
+        { number: 30, name: "الجزء الثلاثون", startSurah: "النبأ", page: 582 }
+    ], []);
+
+    const formatTime = (seconds: number) => {
+        if (isNaN(seconds)) return '00:00';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    };
 
     // Inline Audio Quran Widget states
     const WIDGET_RECITERS = useMemo(() => [
@@ -341,12 +382,18 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
     }, [activeSurahTarget, onClearTarget]);
 
     const filteredSurahs = useMemo(() => {
-        return surahs.filter(s => 
+        let result = surahs;
+        if (surahFilter === 'meccan') {
+            result = result.filter(s => s.revelationType === 'Meccan');
+        } else if (surahFilter === 'medinan') {
+            result = result.filter(s => s.revelationType === 'Medinan');
+        }
+        return result.filter(s => 
             s.name.includes(searchQuery) || 
             s.englishName.toLowerCase().includes(searchQuery.toLowerCase()) ||
             s.number.toString().includes(searchQuery)
         );
-    }, [surahs, searchQuery]);
+    }, [surahs, searchQuery, surahFilter]);
 
     const handleSurahClick = (surahNumber: number) => {
         if ('vibrate' in navigator) {
@@ -432,100 +479,136 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
 
     return (
         <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent relative overflow-hidden rtl font-sans select-none text-[var(--card-text)]">
-            <div className="pb-36 px-6">
+            <div className="pb-36 px-4 md:px-6">
                 
-                {/* Unified Minimal Header */}
-                <UnifiedHeader title="القرآن الكريم" subtitle="نور القلوب والصدور" icon={<BookOpen className="w-5 h-5" />} color="var(--theme-accent,emerald)" />
+                {/* Unified Minimal Header with Ambient Sparkles */}
+                <div className="relative overflow-hidden rounded-[32px] mb-6 mt-2">
+                    <UnifiedHeader title="القرآن الكريم" subtitle="نور القلوب والصدور وجلاء الأحزان" icon={<BookOpen className="w-5 h-5 text-emerald-400" />} color="var(--theme-accent,emerald)" />
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-2xl pointer-events-none rounded-full" />
+                </div>
 
-                <div className="max-w-md mx-auto space-y-5">
-                    {/* Bento Grid Hero Layout */}
+                <div className="max-w-md mx-auto space-y-6">
+                    {/* Bento Grid Hero Layout: The Quranic Companion Hub */}
                     
-                    {/* 1. Main Continue Reading Card */}
+                    {/* 1. Main Continue Reading / Verse of the Day Card */}
                     {userData.khatmah.lastRead ? (
                         <motion.button 
-                            whileHover={{ scale: 1.02, translateY: -2 }}
-                            whileTap={{ scale: 0.98 }}
+                            whileHover={{ scale: 1.01, translateY: -2 }}
+                            whileTap={{ scale: 0.99 }}
                             onClick={() => { 
                                 if (userData.khatmah.lastRead) {
                                     setSelectedPage(SURAH_START_PAGES[userData.khatmah.lastRead.surah]); 
                                     setReaderOpen(true); 
                                 }
                             }}
-                            className="w-full relative overflow-hidden rounded-[32px] bg-black/40 dark:bg-black/60 border border-white/[0.08] p-6 text-right shadow-[0_15px_35px_rgba(0,0,0,0.3)] transition-all flex flex-col justify-between group cursor-pointer"
+                            className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border border-amber-500/15 p-6 text-right shadow-[0_20px_40px_rgba(0,0,0,0.4)] transition-all flex flex-col justify-between group cursor-pointer"
                         >
-                            {/* Liquid Glowing Blobs Background inside Hero Card */}
+                            {/* Celestial Radial Light Background */}
                             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[32px]">
                                 <motion.div 
                                     animate={{ 
-                                        x: [0, 25, -15, 0], 
-                                        y: [0, -15, 20, 0],
+                                        scale: [1, 1.15, 1],
+                                        opacity: [0.3, 0.5, 0.3]
                                     }}
-                                    transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                                    className="absolute -right-6 -top-6 w-36 h-36 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-cyan-500/20 blur-[30px] opacity-70 group-hover:opacity-100 transition-opacity"
+                                    transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute -right-12 -top-12 w-48 h-48 bg-emerald-500/10 blur-[40px]"
                                 />
                                 <motion.div 
                                     animate={{ 
-                                        x: [0, -20, 20, 0], 
-                                        y: [0, 20, -15, 0],
+                                        scale: [1, 1.2, 1],
+                                        opacity: [0.2, 0.4, 0.2]
                                     }}
-                                    transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                                    className="absolute -left-6 -bottom-6 w-36 h-36 bg-gradient-to-br from-amber-500/15 via-emerald-500/10 to-teal-500/15 blur-[30px] opacity-60 group-hover:opacity-90 transition-opacity"
+                                    transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute -left-12 -bottom-12 w-48 h-48 bg-amber-500/10 blur-[40px]"
                                 />
                             </div>
-                            <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[20px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-[32px]" />
+                            <div className="absolute inset-0 z-10 bg-black/20 backdrop-blur-[20px] pointer-events-none rounded-[32px]" />
                             
-                            <div className="flex justify-between items-start relative z-20 w-full mb-4">
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2 opacity-90 mb-1">
-                                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/40 dark:bg-white/[0.03] backdrop-blur-md border border-white/40 dark:border-white/[0.05]">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                            <span className="text-[9px] font-black text-gray-800 dark:text-zinc-200 uppercase tracking-wider font-sans">آخر تلاوة</span>
+                            <div className="flex justify-between items-center relative z-20 w-full mb-5">
+                                <div className="space-y-1.5 text-right">
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 shadow-sm">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                                            <span className="text-[9px] font-black text-emerald-400 uppercase tracking-wider font-sans">واصل الورد اليومي</span>
                                         </div>
                                     </div>
-                                    <h2 className="text-3xl font-black font-amiri text-gray-900 dark:text-white drop-shadow-md group-hover:text-emerald-400 transition-colors">
+                                    <h2 className="text-3xl font-black font-amiri text-white leading-none tracking-wide group-hover:text-amber-400 transition-colors">
                                         سورة {surahs.find(s => s.number === userData.khatmah.lastRead?.surah)?.name || 'الفاتحة'}
                                     </h2>
                                 </div>
-                                <div className="w-12 h-12 rounded-[18px] bg-white/40 dark:bg-white/[0.03] backdrop-blur-md border border-white/40 dark:border-white/[0.08] flex items-center justify-center text-gray-800 dark:text-emerald-400 shadow-lg group-hover:scale-105 transition-all">
-                                    <Play className="w-5 h-5 fill-current ml-1 text-emerald-500" />
+                                
+                                {/* Dynamic SVG Celestial Ring Progress Indicator */}
+                                <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                                    <svg className="w-full h-full transform -rotate-90">
+                                        {/* Background Track */}
+                                        <circle 
+                                            cx="32" 
+                                            cy="32" 
+                                            r="26" 
+                                            className="text-zinc-800" 
+                                            strokeWidth="3.5" 
+                                            fill="transparent" 
+                                            stroke="currentColor" 
+                                        />
+                                        {/* Progress Path */}
+                                        <motion.circle 
+                                            cx="32" 
+                                            cy="32" 
+                                            r="26" 
+                                            className="text-amber-400" 
+                                            strokeWidth="3.5" 
+                                            fill="transparent" 
+                                            stroke="currentColor" 
+                                            strokeDasharray={2 * Math.PI * 26}
+                                            strokeDashoffset={(2 * Math.PI * 26) - (orbitPercent / 100) * (2 * Math.PI * 26)}
+                                            strokeLinecap="round"
+                                            initial={{ pathLength: 0 }}
+                                            animate={{ pathLength: 1 }}
+                                            transition={{ duration: 1.5, ease: "easeOut" }}
+                                        />
+                                    </svg>
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center font-sans">
+                                        <span className="text-xs font-black text-white">{formatNumber(orbitPercent)}%</span>
+                                        <span className="text-[7px] text-zinc-400 font-bold -mt-0.5">الخَتمة</span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="relative z-20 flex items-center justify-between w-full bg-white/40 dark:bg-black/35 backdrop-blur-md rounded-2xl p-3.5 border border-white/40 dark:border-white/[0.06] mt-2 shadow-inner">
-                                <div className="flex items-center gap-4 text-xs font-bold text-gray-800 dark:text-white/95 font-mono">
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-[8px] text-gray-500 dark:text-white/60 mb-0.5 font-sans">الآية</span>
-                                        <span>{formatNumber(userData.khatmah.lastRead.ayah)}</span>
+                            <div className="relative z-20 flex items-center justify-between w-full bg-zinc-950/60 backdrop-blur-md rounded-2xl p-4 border border-white/[0.05] shadow-inner">
+                                <div className="flex items-center gap-5 text-xs font-bold text-white font-mono">
+                                    <div className="flex flex-col items-start">
+                                        <span className="text-[8px] text-zinc-400 mb-0.5 font-sans">الآية</span>
+                                        <span className="text-sm font-black text-amber-400">{formatNumber(userData.khatmah.lastRead.ayah)}</span>
                                     </div>
-                                    <div className="w-[1px] h-6 bg-gray-200 dark:bg-white/20" />
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-[8px] text-gray-500 dark:text-white/60 mb-0.5 font-sans">الصفحة</span>
-                                        <span>{formatNumber(SURAH_START_PAGES[userData.khatmah.lastRead.surah])}</span>
+                                    <div className="w-[1px] h-7 bg-zinc-800" />
+                                    <div className="flex flex-col items-start">
+                                        <span className="text-[8px] text-zinc-400 mb-0.5 font-sans">الصفحة</span>
+                                        <span className="text-sm font-black text-amber-400">{formatNumber(SURAH_START_PAGES[userData.khatmah.lastRead.surah])}</span>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-4 py-2 rounded-xl shadow-md">إكمال التلاوة</span>
+                                <span className="text-[10px] font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-4 py-2.5 rounded-xl shadow-md flex items-center gap-1">
+                                    متابعة التلاوة <ChevronLeft size={12} className="mr-0.5 animate-pulse" />
+                                </span>
                             </div>
                         </motion.button>
                     ) : (
-                        <div className="w-full relative overflow-hidden rounded-[32px] bg-black/40 dark:bg-black/60 border border-white/[0.08] p-8 flex flex-col items-center text-center shadow-[0_15px_35px_rgba(0,0,0,0.3)]">
-                            {/* Liquid Glowing Blob for Empty State */}
+                        <div className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border border-amber-500/15 p-6 flex flex-col items-center text-center shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
                             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[32px]">
-                                <motion.div 
-                                    animate={{ 
-                                        x: [0, 15, -15, 0], 
-                                        y: [0, -10, 15, 0],
-                                    }}
-                                    transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                                    className="absolute -right-6 -top-6 w-32 h-32 bg-gradient-to-br from-emerald-500/15 via-teal-500/10 to-indigo-500/15 blur-[25px] opacity-80"
-                                />
+                                <div className="absolute -right-6 -top-6 w-32 h-32 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-indigo-500/10 blur-3xl opacity-80" />
                             </div>
-                            <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[20px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-[32px]" />
+                            <div className="absolute inset-0 z-10 bg-black/10 backdrop-blur-[20px] pointer-events-none rounded-[32px]" />
 
-                            <div className="relative z-20 w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 animate-bounce-slow">
-                                <BookOpen size={28} />
+                            {/* Geometric star design */}
+                            <div className="relative z-20 w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 animate-pulse">
+                                <Sparkles size={24} />
                             </div>
-                            <h3 className="relative z-20 text-xl font-black font-amiri text-gray-900 dark:text-white leading-relaxed mb-2">ابدأ وردك القرآني اليوم</h3>
-                            <p className="relative z-20 text-xs text-gray-500 dark:text-zinc-400 mb-6 font-semibold">استنزل لروحك السكينة بقراءة كتاب الله</p>
+                            
+                            {/* Verse of the day */}
+                            <p className="relative z-20 font-amiri text-lg text-amber-400 font-bold leading-relaxed mb-2 px-2">
+                                "إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ"
+                            </p>
+                            <p className="relative z-20 text-[9px] text-zinc-400 font-bold mb-5 font-sans uppercase tracking-wider">سورة الإسراء • الآية ٩</p>
+                            
                             <button 
                                 onClick={() => {
                                     if ('vibrate' in navigator) navigator.vibrate(10);
@@ -533,85 +616,218 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     setSelectedPage(SURAH_START_PAGES[randSurah]); 
                                     setReaderOpen(true); 
                                 }}
-                                className="relative z-20 w-full h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-90 text-white font-black text-xs transition-opacity shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                                className="relative z-20 w-full h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white font-black text-xs transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                             >
-                                <Sparkle size={14} />
+                                <Sparkle size={14} className="animate-spin-slow" />
                                 <span>فتح سورة عشوائية مباركة</span>
                             </button>
                         </div>
                     )}
 
-                    {/* 2. Grid of Quick Actions (Audio / Khatmah / Stats) */}
+                    {/* 2. Bento Actions Grid (Khatmah / Quick Stats) */}
                     <div className="grid grid-cols-2 gap-3.5">
-                        {onNavigate && (
-                            <motion.button 
-                                whileHover={{ scale: 1.02, translateY: -2 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(8);
-                                    onNavigate('audio');
-                                }}
-                                className="w-full relative overflow-hidden bg-black/40 dark:bg-black/60 border border-white/[0.08] hover:border-amber-500/40 rounded-[28px] p-4.5 text-right flex flex-col justify-between h-[135px] shadow-[0_10px_30px_rgba(0,0,0,0.15)] transition-all group cursor-pointer"
-                            >
-                                {/* Liquid Blob for Action Card */}
-                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                                    <motion.div 
-                                        animate={{ 
-                                            x: [0, 15, -10, 0], 
-                                            y: [0, -10, 15, 0],
-                                        }}
-                                        transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                                        className="absolute -left-6 -top-6 w-24 h-24 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-yellow-500/15 blur-[20px] opacity-60 group-hover:opacity-100 transition-opacity"
-                                    />
-                                </div>
-                                <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[15px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-[28px]" />
-
-                                <div className="relative z-20 w-11 h-11 rounded-[16px] bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-2 group-hover:-translate-y-1 transition-transform">
-                                    <Headphones className="w-5.5 h-5.5" />
-                                </div>
-                                <div className="relative z-20">
-                                    <h4 className="text-sm font-black text-gray-900 dark:text-white mb-1 group-hover:text-amber-300 transition-colors">الاستماع للقرآن</h4>
-                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400 font-bold leading-tight">بأصوات كبار القراء الخاشعة</p>
-                                </div>
-                            </motion.button>
-                        )}
                         <motion.button 
-                            whileHover={{ scale: 1.02, translateY: -2 }}
-                            whileTap={{ scale: 0.98 }}
+                            whileHover={{ scale: 1.01, translateY: -1 }}
+                            whileTap={{ scale: 0.99 }}
                             onClick={() => {
                                 if ('vibrate' in navigator) navigator.vibrate(8);
                                 setIsKhatmahOpen(!isKhatmahOpen);
                             }}
-                            className="w-full relative overflow-hidden bg-black/40 dark:bg-black/60 border border-white/[0.08] hover:border-indigo-500/40 rounded-[28px] p-4.5 text-right flex flex-col justify-between h-[135px] shadow-[0_10px_30px_rgba(0,0,0,0.15)] transition-all group cursor-pointer"
+                            className="w-full relative overflow-hidden bg-zinc-950 border border-white/[0.05] hover:border-emerald-500/30 rounded-[28px] p-5 text-right flex flex-col justify-between h-[130px] shadow-lg transition-all group cursor-pointer"
                         >
-                            {/* Liquid Blob for Action Card */}
                             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                                <motion.div 
-                                    animate={{ 
-                                        x: [0, -15, 10, 0], 
-                                        y: [0, 10, -15, 0],
-                                    }}
-                                    transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                                    className="absolute -left-6 -top-6 w-24 h-24 bg-gradient-to-br from-indigo-500/15 via-purple-500/10 to-pink-500/15 blur-[20px] opacity-60 group-hover:opacity-100 transition-opacity"
-                                />
+                                <div className="absolute -left-6 -top-6 w-20 h-20 bg-emerald-500/10 blur-2xl" />
                             </div>
-                            <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[15px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-[28px]" />
-
-                            <div className="relative z-20 w-11 h-11 rounded-[16px] bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-2 group-hover:-translate-y-1 transition-transform">
-                                <Target className="w-5.5 h-5.5" />
+                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-2 group-hover:scale-110 transition-transform">
+                                <Target className="w-5 h-5" />
                             </div>
                             <div className="relative z-20">
-                                <h4 className="text-sm font-black text-gray-900 dark:text-white mb-1 group-hover:text-indigo-300 transition-colors">تحدي الختمة</h4>
-                                <p className="text-[10px] text-gray-500 dark:text-zinc-400 font-bold leading-tight">تابع تقدمك وإنجازاتك اليومية</p>
+                                <h4 className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors">برنامج الختم</h4>
+                                <p className="text-[9px] text-zinc-400 font-semibold mt-0.5">برمجة أيام التلاوة والورد</p>
+                            </div>
+                        </motion.button>
+
+                        <motion.button 
+                            whileHover={{ scale: 1.01, translateY: -1 }}
+                            whileTap={{ scale: 0.99 }}
+                            onClick={() => {
+                                if ('vibrate' in navigator) navigator.vibrate(8);
+                                setIsStatsOpen(!isStatsOpen);
+                            }}
+                            className="w-full relative overflow-hidden bg-zinc-950 border border-white/[0.05] hover:border-amber-500/30 rounded-[28px] p-5 text-right flex flex-col justify-between h-[130px] shadow-lg transition-all group cursor-pointer"
+                        >
+                            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                                <div className="absolute -right-6 -top-6 w-20 h-20 bg-amber-500/10 blur-2xl" />
+                            </div>
+                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-2 group-hover:scale-110 transition-transform">
+                                <Activity className="w-5 h-5" />
+                            </div>
+                            <div className="relative z-20">
+                                <h4 className="text-xs font-black text-white group-hover:text-amber-400 transition-colors">صحيفة تلاواتي</h4>
+                                <p className="text-[9px] text-zinc-400 font-semibold mt-0.5">سجل عدد الصفحات والآيات</p>
                             </div>
                         </motion.button>
                     </div>
 
-                    {/* Compact tabs selector */}
-                    <div className="flex gap-1 p-1 bg-white/40 dark:bg-zinc-900/35 backdrop-blur-md border border-white/40 dark:border-white/[0.08] rounded-2xl font-sans">
+                    {/* 3. Deeply Integrated Premium Audio Quran Widget */}
+                    <motion.div 
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-b from-[#0c0f13] to-[#06080a] border border-amber-500/10 p-5 shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col gap-4 text-right"
+                    >
+                        {/* Audio Glowing Background Aura */}
+                        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                            <motion.div 
+                                animate={isWidgetPlaying ? {
+                                    scale: [1, 1.2, 1],
+                                    opacity: [0.3, 0.5, 0.3]
+                                } : {}}
+                                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                                className="absolute -left-16 top-1/2 -translate-y-1/2 w-44 h-44 bg-emerald-500/5 blur-[40px]"
+                            />
+                        </div>
+
+                        {/* Widget Header */}
+                        <div className="relative z-10 flex justify-between items-center w-full">
+                            <div className="flex flex-col items-start leading-none gap-1">
+                                <span className="text-[8px] text-emerald-400 font-black uppercase tracking-wider font-sans">مذياع التلاوة المباشر</span>
+                                <h3 className="text-sm font-black font-amiri text-white">الاستماع للقرآن الكريم</h3>
+                            </div>
+                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-950 border border-white/[0.05]">
+                                <span className={`w-1.5 h-1.5 rounded-full ${isWidgetPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
+                                <span className="text-[8px] font-bold text-zinc-400 font-mono">BETA LIVE</span>
+                            </div>
+                        </div>
+
+                        {/* Reciter Avatar Selectors (Beautiful row) */}
+                        <div className="relative z-10 flex flex-col gap-1.5">
+                            <span className="text-[9px] text-zinc-500 font-black">اختر القارئ المبارك:</span>
+                            <div className="flex items-center justify-between gap-2">
+                                {WIDGET_RECITERS.map((rec) => {
+                                    const isSelected = widgetReciter.id === rec.id;
+                                    return (
+                                        <button 
+                                            key={rec.id}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(5);
+                                                setWidgetReciter(rec);
+                                            }}
+                                            className={`flex-1 py-2.5 rounded-xl border transition-all text-center flex flex-col items-center justify-center gap-1 ${
+                                                isSelected 
+                                                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 shadow-md scale-[1.03]' 
+                                                    : 'bg-zinc-950/60 border-white/[0.03] text-zinc-400 hover:text-white hover:bg-zinc-900'
+                                            }`}
+                                        >
+                                            <span className="w-7 h-7 rounded-full bg-zinc-900 border border-white/[0.05] flex items-center justify-center font-black text-xs font-mono text-amber-500">
+                                                {rec.letter}
+                                            </span>
+                                            <span className="text-[9px] font-black truncate max-w-[64px]">{rec.name.split(' ')[0]}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Surah Dropdown Selector */}
+                        <div className="relative z-10 flex flex-col gap-1.5">
+                            <span className="text-[9px] text-zinc-500 font-black">اختر السورة:</span>
+                            <div className="relative w-full">
+                                <select 
+                                    value={widgetSurah} 
+                                    onChange={(e) => {
+                                        const val = parseInt(e.target.value);
+                                        setWidgetSurah(val);
+                                    }}
+                                    className="w-full h-11 px-4 text-right pr-9 bg-zinc-950 text-xs font-black text-white border border-white/[0.05] rounded-xl outline-none focus:border-amber-500/30 appearance-none cursor-pointer"
+                                >
+                                    {surahs.map((s) => (
+                                        <option key={s.number} value={s.number} className="bg-zinc-950 text-white text-right">
+                                            سورة {s.name} ({s.revelationType === 'Meccan' ? 'مكية' : 'مدنية'})
+                                        </option>
+                                    ))}
+                                </select>
+                                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-amber-400">
+                                    <BookOpen size={14} />
+                                </div>
+                                <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-zinc-500">
+                                    <ChevronDown size={14} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Interactive Play Timeline */}
+                        <div className="relative z-10 flex flex-col gap-1 mt-1 font-mono">
+                            <div 
+                                onClick={(e) => {
+                                    if (!inlineAudioRef.current || widgetDuration === 0) return;
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const pos = (e.clientX - rect.left) / rect.width;
+                                    inlineAudioRef.current.currentTime = pos * widgetDuration;
+                                    setWidgetCurrentTime(pos * widgetDuration);
+                                }}
+                                className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden cursor-pointer relative group"
+                            >
+                                <div 
+                                    className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-100" 
+                                    style={{ width: `${(widgetCurrentTime / (widgetDuration || 1)) * 100}%` }} 
+                                />
+                                <div className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white opacity-0 group-hover:opacity-100 transition-opacity" style={{ left: `${(widgetCurrentTime / (widgetDuration || 1)) * 100}%` }} />
+                            </div>
+                            <div className="flex justify-between items-center text-[8px] text-zinc-500 mt-0.5">
+                                <span>{formatTime(widgetCurrentTime)}</span>
+                                <span>{formatTime(widgetDuration)}</span>
+                            </div>
+                        </div>
+
+                        {/* Player Media Controls */}
+                        <div className="relative z-10 flex justify-center items-center gap-5 mt-1">
+                            {/* Skip Back */}
+                            <button 
+                                onClick={() => {
+                                    if ('vibrate' in navigator) navigator.vibrate(5);
+                                    setWidgetSurah(s => Math.max(1, s - 1));
+                                }}
+                                className="w-9 h-9 rounded-xl bg-zinc-950 border border-white/[0.03] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+                                title="السورة السابقة"
+                            >
+                                <ChevronRight size={18} />
+                            </button>
+
+                            {/* Center Play button */}
+                            <motion.button 
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => {
+                                    if ('vibrate' in navigator) navigator.vibrate(10);
+                                    setIsWidgetPlaying(!isWidgetPlaying);
+                                }}
+                                className="w-13 h-13 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-black flex items-center justify-center shadow-lg cursor-pointer active:brightness-110 relative"
+                            >
+                                {isWidgetPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-1" />}
+                                {isWidgetPlaying && (
+                                    <div className="absolute -inset-1 rounded-full border border-amber-400/30 animate-ping pointer-events-none" />
+                                )}
+                            </motion.button>
+
+                            {/* Skip Forward */}
+                            <button 
+                                onClick={() => {
+                                    if ('vibrate' in navigator) navigator.vibrate(5);
+                                    setWidgetSurah(s => Math.min(114, s + 1));
+                                }}
+                                className="w-9 h-9 rounded-xl bg-zinc-950 border border-white/[0.03] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+                                title="السورة التالية"
+                            >
+                                <ChevronLeft size={18} />
+                            </button>
+                        </div>
+                    </motion.div>
+
+                    {/* 4. Elegant Three-Segment Tabs Selector (Index / Saved / History) */}
+                    <div className="flex gap-1 p-1 bg-zinc-950/80 backdrop-blur-md border border-white/[0.05] rounded-2xl font-sans mt-2">
                         {[
                             { id: 'surahs', label: 'الفهرس الشريف', icon: List },
-                            { id: 'bookmarks', label: 'الآيات المحفوظة', icon: Heart }
+                            { id: 'bookmarks', label: 'المحفوظات', icon: Heart },
+                            { id: 'history', label: 'السجل', icon: Clock }
                         ].map(tab => (
                             <button 
                                 key={tab.id}
@@ -622,7 +838,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 className={`relative flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
                                     activeTabSub === tab.id 
                                         ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-[0_4px_12px_rgba(16,185,129,0.25)]' 
-                                        : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'
+                                        : 'text-zinc-400 hover:text-white'
                                 }`}
                             >
                                 <tab.icon className="w-3.5 h-3.5" />
@@ -642,105 +858,212 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                             >
                                 {/* Quick Access scroll tags */}
                                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs font-semibold font-sans">
-                                    <span className="text-[9px] text-[var(--card-text-muted)] whitespace-nowrap font-black uppercase mr-1">سريع:</span>
+                                    <span className="text-[9px] text-zinc-500 whitespace-nowrap font-black uppercase mr-1">سريع:</span>
                                     {[
                                         { s: 1, n: 'الفاتحة' },
                                         { s: 18, n: 'الكهف' },
                                         { s: 36, n: 'يس' },
                                         { s: 55, n: 'الرحمن' },
+                                        { s: 56, n: 'الواقعة' },
                                         { s: 67, n: 'الملك' },
                                         { s: 114, n: 'الناس' }
-                                    ].map(tag => (
-                                        <button 
-                                            key={`tag-${tag.s}`}
-                                            onClick={() => handleSurahClick(tag.s)}
-                                            className="px-3 py-1.5 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] hover:border-[var(--theme-accent)]/35 rounded-full whitespace-nowrap text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white transition-all text-[10px] font-black"
+                                    ].map((sc) => (
+                                        <button
+                                            key={sc.s}
+                                            onClick={() => handleSurahClick(sc.s)}
+                                            className="px-3.5 py-1.5 bg-zinc-950 border border-white/[0.04] hover:border-emerald-500/30 rounded-full text-zinc-400 hover:text-emerald-400 text-[10px] font-black whitespace-nowrap active:scale-95 transition-all cursor-pointer shadow-sm"
                                         >
-                                            {tag.n}
+                                            {sc.n}
                                         </button>
                                     ))}
                                 </div>
 
-                                {/* Search Bar */}
-                                <FinderSearch 
-                                    value={searchQuery}
-                                    onChange={setSearchQuery}
-                                    placeholder="ابحث باسم السورة، الترتيب، أو الصفحة..."
-                                />
+                                {/* Custom Elegant Category Filter Bar */}
+                                <div className="grid grid-cols-4 gap-1 p-1 bg-zinc-950 border border-white/[0.03] rounded-xl font-sans text-[10px] font-black">
+                                    {[
+                                        { id: 'all', label: 'الكل' },
+                                        { id: 'meccan', label: 'مكية' },
+                                        { id: 'medinan', label: 'مدنية' },
+                                        { id: 'juz', label: 'الأجزاء' }
+                                    ].map((f) => (
+                                        <button
+                                            key={f.id}
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(5);
+                                                setSurahFilter(f.id as any);
+                                            }}
+                                            className={`py-2 rounded-lg text-center transition-all cursor-pointer ${
+                                                surahFilter === f.id 
+                                                    ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shadow-sm font-black' 
+                                                    : 'text-zinc-500 hover:text-zinc-300'
+                                            }`}
+                                        >
+                                            {f.label}
+                                        </button>
+                                    ))}
+                                </div>
 
-                                {/* Highly modern and responsive vertical Surah list */}
-                                <div className="space-y-3 pb-12">
-                                    {filteredSurahs.map((surah) => {
-                                        const themeColors = getSurahLiquidColors(surah.number);
-                                        return (
+                                {surahFilter !== 'juz' ? (
+                                    <div className="space-y-3.5">
+                                        <FinderSearch 
+                                            value={searchQuery}
+                                            onChange={setSearchQuery}
+                                            placeholder="ابحث باسم السورة، الترتيب، أو الصفحة..."
+                                        />
+
+                                        {/* Highly modern and responsive vertical Surah list */}
+                                        <div className="space-y-3 pb-12">
+                                            {filteredSurahs.map((surah) => {
+                                                const themeColors = getSurahLiquidColors(surah.number);
+                                                return (
+                                                    <motion.button
+                                                        initial={{ opacity: 0, y: 10 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        key={surah.number}
+                                                        onClick={() => handleSurahClick(surah.number)}
+                                                        className="w-full p-4 bg-gradient-to-l from-zinc-950/90 via-[#0e1217] to-zinc-950/90 border border-white/[0.04] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] cursor-pointer"
+                                                    >
+                                                        {/* Ambient Fluid Glow of Surah Specific Colors */}
+                                                        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[22px]">
+                                                            <div className={`absolute -right-10 -top-10 w-28 h-28 bg-gradient-to-br ${themeColors.blob1} blur-3xl opacity-[0.12] group-hover:opacity-[0.25] transition-opacity duration-500`} />
+                                                            {/* Subtle diagonal shine line across card */}
+                                                            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                                                        </div>
+
+                                                        {/* Content Layer */}
+                                                        <div className="relative z-10 flex items-center gap-3.5 w-full">
+                                                            {/* Star Index Design */}
+                                                            <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
+                                                                {/* Pulsing Outer Ring */}
+                                                                <div className="absolute inset-0 rounded-full border border-dashed border-zinc-800 group-hover:border-amber-500/30 group-hover:rotate-45 transition-all duration-700" />
+                                                                {/* Inner Islamic Geometric Rub-el-Hizb Star */}
+                                                                <svg viewBox="0 0 100 100" className="absolute inset-1.5 w-9 h-9 text-zinc-900 fill-current transition-colors duration-300">
+                                                                    <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 stroke-zinc-800 stroke-[4] group-hover:stroke-amber-500/40" />
+                                                                </svg>
+                                                                {/* Glowing circle behind the text */}
+                                                                <div className="absolute w-6 h-6 rounded-full bg-zinc-950 border border-white/[0.05] group-hover:border-amber-500/30 flex items-center justify-center">
+                                                                    <span className="text-[10px] font-mono font-black text-zinc-400 group-hover:text-amber-400 transition-colors">
+                                                                        {formatNumber(surah.number)}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            {/* Surah Details (Name, translation, verses) */}
+                                                            <div className="flex flex-col items-start leading-none gap-1.5 text-right flex-1 min-w-0">
+                                                                <h3 className="text-lg font-black font-amiri text-white group-hover:text-amber-300 transition-colors leading-normal">
+                                                                    سورة {surah.name}
+                                                                </h3>
+                                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                                    {/* English Name */}
+                                                                    <span className="text-[9px] text-zinc-400 tracking-wider font-semibold uppercase truncate max-w-[85px]">
+                                                                        {surah.englishName}
+                                                                    </span>
+                                                                    <span className="text-zinc-700 text-[8px] font-sans">•</span>
+                                                                    {/* Verses Count */}
+                                                                    <span className="text-[8px] font-bold text-zinc-500 font-mono">
+                                                                        {formatNumber(surah.numberOfAyahs)} آية
+                                                                    </span>
+                                                                    <span className="text-zinc-700 text-[8px] font-sans">•</span>
+                                                                    {/* Meccan or Medinan badge */}
+                                                                    <span className={`inline-flex items-center gap-1 text-[8px] font-black px-2 py-0.5 rounded-md ${
+                                                                        surah.revelationType === 'Meccan' 
+                                                                            ? 'bg-amber-500/10 text-amber-500 border border-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.05)]' 
+                                                                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.05)]'
+                                                                    }`}>
+                                                                        <span className={`w-1 h-1 rounded-full ${surah.revelationType === 'Meccan' ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+                                                                        {surah.revelationType === 'Meccan' ? 'مكية' : 'مدنية'}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            {/* Left Side: Starting Page & Navigation Arrow */}
+                                                            <div className="flex items-center gap-2 shrink-0">
+                                                                {/* Sleek luxury page tag */}
+                                                                <div className="bg-zinc-950/60 border border-white/[0.03] group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
+                                                                    <span className="text-[7px] text-zinc-500 font-sans font-bold leading-none mb-0.5">الصفحة</span>
+                                                                    <span className="text-xs font-black text-emerald-400 font-mono leading-none">
+                                                                        {formatNumber(SURAH_START_PAGES[surah.number] || 1)}
+                                                                    </span>
+                                                                </div>
+                                                                {/* Sleek navigation arrow */}
+                                                                <div className="w-8 h-8 rounded-lg bg-zinc-900/40 border border-white/[0.02] group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
+                                                                    <ChevronLeft className="w-4 h-4" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </motion.button>
+                                                );
+                                            })}
+                                            {filteredSurahs.length === 0 && (
+                                                <div className="text-center py-12 text-zinc-500 text-sm font-bold flex flex-col items-center gap-3">
+                                                    <Search size={32} className="opacity-20 animate-bounce" />
+                                                    <span>عذراً، لم نجد نتائج مطابقة لمصطلح البحث</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    /* The 30 Juz' (Parts) selection Grid */
+                                    <div className="grid grid-cols-1 gap-3 pb-12 animate-fade-in">
+                                        {JUZ_LIST.map((juz) => (
                                             <motion.button
                                                 initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                key={surah.number}
-                                                onClick={() => handleSurahClick(surah.number)}
-                                                className={`w-full p-4.5 bg-black/40 dark:bg-black/60 border border-white/[0.08] hover:border-emerald-500/40 rounded-[28px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.1)] ${themeColors.bgGlow}`}
+                                                whileInView={{ opacity: 1, y: 0 }}
+                                                viewport={{ once: true }}
+                                                key={juz.number}
+                                                onClick={() => {
+                                                    if ('vibrate' in navigator) navigator.vibrate(10);
+                                                    setSelectedPage(juz.page);
+                                                    setReaderOpen(true);
+                                                }}
+                                                className="w-full p-4 bg-gradient-to-l from-zinc-950/90 via-[#0e1217] to-zinc-950/90 border border-white/[0.04] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] cursor-pointer"
                                             >
-                                                {/* Animated Liquid Blob inside Card */}
-                                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[28px]">
-                                                    <motion.div 
-                                                        animate={{ 
-                                                            x: [0, 15, -15, 0], 
-                                                            y: [0, -10, 10, 0],
-                                                            borderRadius: [
-                                                                "30% 70% 70% 30% / 30% 30% 70% 70%",
-                                                                "50% 50% 20% 80% / 20% 80% 30% 70%",
-                                                                "30% 70% 70% 30% / 30% 30% 70% 70%"
-                                                            ]
-                                                        }}
-                                                        transition={{ duration: 10 + (surah.number % 5), repeat: Infinity, ease: "linear" }}
-                                                        className={`absolute -right-6 -top-6 w-28 h-28 bg-gradient-to-br ${themeColors.blob1} blur-[20px] opacity-50 group-hover:opacity-90 transition-opacity duration-500`}
-                                                    />
+                                                {/* Ambient fluid glow of emerald */}
+                                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[22px]">
+                                                    <div className="absolute -right-10 -top-10 w-28 h-28 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 blur-3xl opacity-[0.12] group-hover:opacity-[0.25] transition-opacity duration-500" />
+                                                    <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
                                                 </div>
 
-                                                {/* Frosted Glass Overlay inside Card */}
-                                                <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[15px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-[28px]" />
-
-                                                {/* Content Layer */}
-                                                <div className="relative z-20 flex items-center gap-4 w-full">
-                                                    <div className="w-12 h-12 relative flex items-center justify-center shrink-0">
-                                                        <div className="absolute inset-0 bg-white/40 dark:bg-white/[0.03] backdrop-blur-md border border-white/40 dark:border-white/[0.06] rounded-[14px] rotate-45 group-hover:bg-emerald-500/10 transition-all duration-500" />
-                                                        <span className="relative z-10 text-sm font-black text-gray-800 dark:text-zinc-200 group-hover:text-emerald-500 font-mono">
-                                                            {formatNumber(surah.number)}
-                                                        </span>
-                                                    </div>
-                                                    
-                                                    <div className="flex flex-col items-start leading-tight gap-1 text-right">
-                                                        <h3 className="text-lg font-black font-amiri text-gray-900 dark:text-white group-hover:text-emerald-400 transition-colors">
-                                                            سورة {surah.name}
-                                                        </h3>
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-[10px] font-black text-gray-500 dark:text-zinc-400">
-                                                                {surah.revelationType === 'Meccan' ? 'مكية' : 'مدنية'}
-                                                            </span>
-                                                            <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-zinc-600" />
-                                                            <span className="text-[10px] font-black text-gray-500 dark:text-zinc-400">
-                                                                {formatNumber(surah.numberOfAyahs)} آية
+                                                <div className="relative z-10 flex items-center gap-3.5 w-full">
+                                                    {/* Star Index Design */}
+                                                    <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
+                                                        <div className="absolute inset-0 rounded-full border border-dashed border-zinc-800 group-hover:border-amber-500/30 group-hover:rotate-45 transition-all duration-700" />
+                                                        <svg viewBox="0 0 100 100" className="absolute inset-1.5 w-9 h-9 text-zinc-900 fill-current transition-colors duration-300">
+                                                            <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 stroke-zinc-800 stroke-[4] group-hover:stroke-amber-500/40" />
+                                                        </svg>
+                                                        <div className="absolute w-6 h-6 rounded-full bg-zinc-950 border border-white/[0.05] group-hover:border-amber-500/30 flex items-center justify-center">
+                                                            <span className="text-[10px] font-mono font-black text-zinc-400 group-hover:text-amber-400 transition-colors">
+                                                                {formatNumber(juz.number)}
                                                             </span>
                                                         </div>
                                                     </div>
-                                                    
-                                                    <div className="flex items-center gap-3 mr-auto">
-                                                        <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-full font-mono">
-                                                            ص {formatNumber(SURAH_START_PAGES[surah.number] || 1)}
+
+                                                    <div className="flex flex-col items-start leading-none gap-1.5 text-right flex-1 min-w-0">
+                                                        <h3 className="text-lg font-black font-amiri text-white group-hover:text-amber-300 transition-colors leading-normal">
+                                                            {juz.name}
+                                                        </h3>
+                                                        <span className="text-[9px] font-bold text-zinc-500 font-sans truncate">
+                                                            يبدأ بسورة {juz.startSurah}
                                                         </span>
-                                                        <ChevronLeft className="w-5 h-5 text-gray-400 group-hover:text-emerald-500 transition-colors shrink-0" />
+                                                    </div>
+
+                                                    {/* Left Side starting page & arrow */}
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        <div className="bg-zinc-950/60 border border-white/[0.03] group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
+                                                            <span className="text-[7px] text-zinc-500 font-sans font-bold leading-none mb-0.5">الصفحة</span>
+                                                            <span className="text-xs font-black text-emerald-400 font-mono leading-none">
+                                                                {formatNumber(juz.page)}
+                                                            </span>
+                                                        </div>
+                                                        <div className="w-8 h-8 rounded-lg bg-zinc-900/40 border border-white/[0.02] group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
+                                                            <ChevronLeft className="w-4 h-4" />
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </motion.button>
-                                        );
-                                    })}
-                                    {filteredSurahs.length === 0 && (
-                                        <div className="text-center py-12 text-[var(--card-text-muted)] text-sm font-bold flex flex-col items-center gap-3">
-                                            <Search size={32} className="opacity-20" />
-                                            <span>عذراً، لم نجد نتائج مطابقة لمصطلح البحث</span>
-                                        </div>
-                                    )}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </motion.div>
                         )}
 
@@ -753,51 +1076,45 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 className="space-y-4"
                             >
                                 {userData.bookmarks.length === 0 ? (
-                                    <div className="text-center py-16 bg-black/40 dark:bg-black/60 border border-white/[0.08] p-8 rounded-3xl relative overflow-hidden">
-                                        <div className="absolute inset-0 z-0 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[15px]" />
+                                    <div className="text-center py-16 bg-zinc-950 border border-white/[0.05] p-8 rounded-3xl relative overflow-hidden">
+                                        <div className="absolute inset-0 z-0 bg-white/[0.01] backdrop-blur-[15px]" />
                                         <div className="relative z-10">
-                                            <Heart className="w-10 h-10 text-[var(--card-text-muted)] mx-auto mb-3" strokeWidth={1} />
-                                            <h3 className="text-lg font-black text-[var(--card-text-muted)] mb-1">المحفوظات فارغة</h3>
-                                            <p className="text-[9px] text-[var(--card-text-muted)] uppercase tracking-wider font-sans">احفظ الآيات للعودة المباشرة إليها</p>
+                                            <Heart className="w-10 h-10 text-zinc-600 mx-auto mb-3" strokeWidth={1.5} />
+                                            <h3 className="text-lg font-black text-zinc-400 mb-1 font-amiri">المحفوظات فارغة</h3>
+                                            <p className="text-[9px] text-zinc-500 uppercase tracking-wider font-sans">احفظ الآيات الكريمة للعودة إليها سريعاً</p>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="grid grid-cols-1 gap-3">
+                                    <div className="grid grid-cols-1 gap-3 pb-12">
                                         {userData.bookmarks.map((b, i) => (
                                             <motion.button 
                                                 key={`bookmark-${b.surah}-${b.ayah}`}
                                                 whileHover={{ scale: 1.01, translateY: -2 }}
-                                                whileTap={{ scale: 0.98 }}
+                                                whileTap={{ scale: 0.99 }}
                                                 onClick={() => {
                                                     setSelectedSurahForMode(b.surah);
                                                     setSelectedPage(SURAH_START_PAGES[b.surah]);
                                                     setReaderOpen(true);
                                                 }}
-                                                className="bg-black/40 dark:bg-black/60 border border-white/[0.08] hover:border-rose-500/40 p-5 rounded-3xl flex items-center justify-between text-right relative overflow-hidden group shadow-[0_10px_30px_rgba(0,0,0,0.1)] transition-all cursor-pointer"
+                                                className="bg-gradient-to-l from-zinc-950 via-zinc-900 to-zinc-950 border border-white/[0.05] hover:border-rose-500/30 p-5 rounded-2xl flex items-center justify-between text-right relative overflow-hidden group shadow-md transition-all cursor-pointer"
                                             >
-                                                {/* Liquid Blob for Bookmark */}
-                                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-3xl">
-                                                    <motion.div 
-                                                        animate={{ 
-                                                            x: [0, 10, -10, 0], 
-                                                            y: [0, -5, 10, 0],
-                                                        }}
-                                                        transition={{ duration: 10 + (i % 3), repeat: Infinity, ease: "linear" }}
-                                                        className="absolute -right-4 -top-4 w-20 h-20 bg-gradient-to-br from-rose-500/10 via-pink-500/5 to-red-500/10 blur-[15px] opacity-70 group-hover:opacity-100 transition-opacity"
-                                                    />
+                                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-2xl">
+                                                    <div className="absolute -right-4 -top-4 w-20 h-20 bg-rose-500/5 blur-xl group-hover:bg-rose-500/10 transition-colors" />
                                                 </div>
-                                                <div className="absolute inset-0 z-10 bg-white/[0.01] dark:bg-black/[0.1] backdrop-blur-[15px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none rounded-3xl" />
 
-                                                <div className="relative z-20 flex items-center gap-4">
+                                                <div className="relative z-10 flex items-center gap-4">
                                                     <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
                                                         <Heart className="w-4 h-4 fill-current" />
                                                     </div>
-                                                    <div className="flex flex-col items-start leading-tight">
-                                                        <span className="text-[9px] text-gray-500 dark:text-zinc-400 font-black">سورة {surahs.find(s => s.number === b.surah)?.name}</span>
-                                                        <span className="text-sm font-bold text-gray-900 dark:text-white mt-1">آية {formatNumber(b.ayah)}</span>
+                                                    <div className="flex flex-col items-start leading-none gap-1.5">
+                                                        <span className="text-[9px] text-zinc-500 font-black">سورة {surahs.find(s => s.number === b.surah)?.name || '...'}</span>
+                                                        <span className="text-sm font-black text-white">الآية رقم {formatNumber(b.ayah)}</span>
                                                     </div>
                                                 </div>
-                                                <ChevronLeft className="relative z-20 w-5 h-5 text-gray-400 group-hover:text-rose-400 transition-colors shrink-0" />
+                                                <div className="flex items-center gap-2 relative z-10">
+                                                    <span className="text-[9px] font-black text-rose-400 bg-rose-500/10 px-2 py-1 rounded-md font-mono">قراءة</span>
+                                                    <ChevronLeft className="w-4 h-4 text-zinc-500 group-hover:text-rose-400 transition-colors shrink-0" />
+                                                </div>
                                             </motion.button>
                                         ))}
                                     </div>
@@ -814,28 +1131,28 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 className="space-y-4"
                             >
                                 {userData.history.length === 0 ? (
-                                    <div className="text-center py-16 bg-gray-50/80 dark:bg-zinc-800/80 backdrop-blur-xl p-8 rounded-3xl border border-[var(--card-border)]">
-                                        <Activity className="w-10 h-10 text-[var(--card-text-muted)] mx-auto mb-3 animate-pulse" strokeWidth={1} />
-                                        <h3 className="text-lg font-black text-[var(--card-text-muted)] mb-1">السجل فارغ</h3>
-                                        <p className="text-[9px] text-[var(--card-text-muted)] uppercase tracking-wider font-sans">سيتم تدوين ورد قراءتك هنا</p>
+                                    <div className="text-center py-16 bg-zinc-950 p-8 rounded-3xl border border-white/[0.05]">
+                                        <Activity className="w-10 h-10 text-zinc-600 mx-auto mb-3 animate-pulse" strokeWidth={1.5} />
+                                        <h3 className="text-lg font-black text-zinc-400 mb-1 font-amiri">سجل التلاوة فارغ</h3>
+                                        <p className="text-[9px] text-zinc-500 uppercase tracking-wider font-sans">سيتم تدوين السجل المبارك عند بدء القراءة والتدبر</p>
                                     </div>
                                 ) : (
-                                    <div className="grid grid-cols-1 gap-3">
+                                    <div className="grid grid-cols-1 gap-3 pb-12">
                                         {userData.history.slice(0, 15).map((h) => (
                                             <div 
                                                 key={`${h.id}-${h.timestamp}`}
-                                                className="bg-[#0e1115]/80 border border-[var(--card-border)] p-5 rounded-3xl flex items-center justify-between"
+                                                className="bg-gradient-to-l from-zinc-950 via-zinc-900 to-zinc-950 border border-white/[0.04] p-5 rounded-2xl flex items-center justify-between shadow-sm text-right"
                                             >
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-10 h-10 rounded-xl bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center text-emerald-400">
+                                                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
                                                         <Activity className="w-4 h-4" />
                                                     </div>
-                                                    <div className="flex flex-col items-start leading-tight">
-                                                        <span className="text-[9px] text-[var(--card-text-muted)] font-black">{h.target}</span>
-                                                        <span className="text-xs font-bold text-[var(--card-text-muted)] mt-1">{h.detail}</span>
+                                                    <div className="flex flex-col items-start leading-none gap-1.5">
+                                                        <span className="text-[9px] text-zinc-500 font-black">{h.target}</span>
+                                                        <span className="text-xs font-bold text-white/90">{h.detail}</span>
                                                     </div>
                                                 </div>
-                                                <span className="text-[9px] font-mono text-[var(--card-text-muted)]">{formatNumber(new Date(h.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }))}</span>
+                                                <span className="text-[8px] font-mono text-zinc-500 whitespace-nowrap shrink-0">{formatNumber(new Date(h.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }))}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -847,8 +1164,8 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
 
                 {/* Branding Footer */}
                 <div className="py-20 text-center font-sans">
-                    <div className="w-1.5 h-6 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl rounded-full mx-auto mb-6" />
-                    <p className="text-[8px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.4em]">آجر المطور • الإصدار {formatNumber('3.2')}</p>
+                    <div className="w-1.5 h-6 bg-zinc-800 rounded-full mx-auto mb-6" />
+                    <p className="text-[8px] font-black text-zinc-500 uppercase tracking-[0.4em]">آجر المطور والسامعين والمشاهدين • الإصدار {formatNumber('3.2')}</p>
                 </div>
             </div>
 

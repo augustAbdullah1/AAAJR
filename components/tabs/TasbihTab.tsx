@@ -10,6 +10,7 @@ import Modal from '../ui/Modal';
 import { logActivity } from '../../services/activityService';
 import GlassSwitch from '../ui/GlassSwitch';
 import { FinderSearch } from '../ui/FinderSearch';
+import { BeadSliderTasbih } from '../ui/BeadSliderTasbih';
 
 interface TasbihTabProps {
     settings: Settings;
@@ -464,178 +465,227 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
         );
     }
 
-    if (settings.tasbihDesign === 'zen') {
-        return (
-            <div 
-                className={`w-full h-full overflow-hidden bg-[var(--theme-primary)] rtl font-sans flex flex-col items-center justify-center relative transition-all duration-1000 ${isFocusMode ? 'scale-105' : 'scale-100'}`}
-                onContextMenu={(e) => { e.preventDefault(); setIsControlsOpen(true); }}
-            >
-                {/* Immersive Zen Background */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <motion.div 
-                        animate={{ 
-                            scale: [1, 1.2, 1],
-                            rotate: [0, 90, 0],
-                        }}
-                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140vw] h-[140vw] opacity-20"
-                    >
-                        <div className="absolute inset-0 bg-gradient-to-tr from-[var(--theme-accent)]/20 via-transparent to-indigo-500/10 blur-[100px] rounded-full" />
-                    </motion.div>
-                </div>
+    const isZen = settings.tasbihDesign === 'zen';
 
-                {/* Zen Content Wrapper */}
-                <motion.button 
-                    onClick={handleIncrement}
-                    whileTap={{ scale: 0.98 }}
-                    className="relative w-full h-full flex flex-col items-center justify-center gap-12 z-10"
-                >
-                    <AnimatePresence mode="wait">
+    return (
+        <div 
+            className={
+                isZen 
+                ? `w-full h-full overflow-hidden bg-[var(--theme-primary)] rtl font-sans flex flex-col items-center justify-center relative transition-all duration-1000 ${isFocusMode ? 'scale-105' : 'scale-100'}`
+                : `w-full h-full overflow-hidden bg-transparent rtl font-sans flex flex-col items-center justify-center relative transition-colors duration-700 ${isFocusMode ? 'bg-[#020604]' : ''}`
+            }
+            onContextMenu={(e) => { 
+                if (isZen) {
+                    e.preventDefault(); 
+                    setIsControlsOpen(true); 
+                }
+            }}
+        >
+            {isZen ? (
+                <>
+                    {/* Immersive Zen Floating Controls */}
+                    {!isFocusMode && (
+                        <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-20">
+                            {/* Control buttons on the left */}
+                            <div className="flex gap-2">
+                                <motion.button 
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if ('vibrate' in navigator) navigator.vibrate(20);
+                                        setIsControlsOpen(true);
+                                    }}
+                                    whileTap={{ scale: 0.9 }}
+                                    className="w-10 h-10 rounded-full flex items-center justify-center bg-white/5 border border-white/10 text-[var(--theme-accent)] shadow-xl backdrop-blur-md hover:bg-white/10 transition-all cursor-pointer"
+                                    title="الإعدادات"
+                                >
+                                    <Sparkles className="w-4 h-4" />
+                                </motion.button>
+                                <motion.button 
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if ('vibrate' in navigator) navigator.vibrate(15);
+                                        setIsDhikrSelectOpen(true);
+                                    }}
+                                    whileTap={{ scale: 0.9 }}
+                                    className="w-10 h-10 rounded-full flex items-center justify-center bg-white/5 border border-white/10 text-zinc-400 shadow-xl backdrop-blur-md hover:bg-white/10 transition-all cursor-pointer"
+                                    title="المكتبة"
+                                >
+                                    <LayoutGrid size={16} />
+                                </motion.button>
+                            </div>
+
+                            {/* Title or indicator on the right */}
+                            <div className="flex flex-col items-end">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--theme-accent)] bg-[var(--theme-accent)]/10 px-3 py-1 rounded-full border border-[var(--theme-accent)]/20 backdrop-blur-md">
+                                    وضع الزن الهادئ
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Immersive Zen Background */}
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
                         <motion.div 
-                            key={selectedDhikr.id}
-                            initial={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
-                            animate={{ opacity: 0.6, y: 0, filter: 'blur(0px)' }}
-                            exit={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
-                            className="flex flex-col items-center gap-3"
+                            animate={{ 
+                                scale: [1, 1.2, 1],
+                                rotate: [0, 90, 0],
+                            }}
+                            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140vw] h-[140vw] opacity-20"
                         >
-                            <span className="text-[10px] font-black uppercase tracking-[0.5em] text-[var(--theme-accent)]">الذكر الروحي</span>
-                            <span className="font-amiri text-4xl text-[var(--card-text)] font-black tracking-tight drop-shadow-2xl">
-                                {selectedDhikr.arabic}
-                            </span>
+                            <div className="absolute inset-0 bg-gradient-to-tr from-[var(--theme-accent)]/20 via-transparent to-indigo-500/10 blur-[100px] rounded-full" />
                         </motion.div>
-                    </AnimatePresence>
+                    </div>
 
-                    {/* The Central Liquid Orb */}
-                    <div className="relative w-72 h-72">
-                        {/* Glow layers */}
-                        <div className="absolute inset-0 bg-[var(--theme-accent)]/20 blur-[60px] rounded-full animate-pulse" />
-                        <div className="absolute inset-4 bg-emerald-500/10 blur-[35px] rounded-full" />
-                        
-                        {/* The Liquid Surface with Fluid Colors and Liquid Glass */}
-                        <div className="absolute inset-0 bg-white/10 dark:bg-black/20 border border-white/30 dark:border-white/[0.08] shadow-[inset_0_4px_12px_rgba(255,255,255,0.15),_inset_0_-4px_12px_rgba(0,0,0,0.4)] overflow-hidden flex items-center justify-center rounded-full group">
-                            
-                            {/* Inner Water/Liquid Flows */}
-                            {!settings.reducedMotion && (
-                                <>
-                                    {/* Liquid Blob 1 */}
-                                    <motion.div
-                                        animate={{
-                                            x: [-30, 20, -10, -30],
-                                            y: [-15, 25, -20, -15],
-                                            scale: [1, 1.25, 0.9, 1],
-                                            borderRadius: [
-                                                "42% 58% 70% 30% / 45% 45% 55% 55%",
-                                                "70% 30% 52% 48% / 60% 40% 60% 40%",
-                                                "42% 58% 70% 30% / 45% 45% 55% 55%"
-                                            ]
-                                        }}
-                                        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-                                        className="absolute -right-8 -top-8 w-44 h-44 bg-gradient-to-br from-emerald-500/40 via-teal-500/30 to-cyan-500/20 blur-[20px] pointer-events-none"
-                                    />
-                                    {/* Liquid Blob 2 */}
-                                    <motion.div
-                                        animate={{
-                                            x: [25, -20, 15, 25],
-                                            y: [20, -15, 20, 20],
-                                            scale: [0.9, 1.2, 0.95, 0.9],
-                                            borderRadius: [
-                                                "50% 50% 30% 70% / 50% 60% 40% 50%",
-                                                "30% 70% 70% 30% / 50% 30% 70% 50%",
-                                                "50% 50% 30% 70% / 50% 60% 40% 50%"
-                                            ]
-                                        }}
-                                        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-                                        className="absolute -left-8 -bottom-8 w-44 h-44 bg-gradient-to-br from-indigo-500/30 via-purple-500/25 to-pink-500/15 blur-[20px] pointer-events-none"
-                                    />
-                                    {/* Liquid Blob 3 */}
-                                    <motion.div
-                                        animate={{
-                                            x: [-15, 20, -10, -15],
-                                            y: [20, -15, 15, 20],
-                                            scale: [1, 1.15, 0.9, 1],
-                                            borderRadius: [
-                                                "35% 65% 55% 45% / 55% 35% 65% 45%",
-                                                "60% 40% 40% 60% / 40% 60% 50% 50%",
-                                                "35% 65% 55% 45% / 55% 35% 65% 45%"
-                                            ]
-                                        }}
-                                        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-                                        className="absolute right-10 bottom-10 w-36 h-36 bg-gradient-to-br from-amber-500/25 via-orange-500/20 to-rose-500/15 blur-[15px] pointer-events-none"
-                                    />
-                                </>
-                            )}
+                    {/* Zen Content Wrapper */}
+                    <motion.button 
+                        onClick={handleIncrement}
+                        whileTap={{ scale: 0.98 }}
+                        className="relative w-full h-full flex flex-col items-center justify-center gap-12 z-10"
+                    >
+                        <AnimatePresence mode="wait">
+                            <motion.div 
+                                key={selectedDhikr.id}
+                                initial={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
+                                animate={{ opacity: 0.6, y: 0, filter: 'blur(0px)' }}
+                                exit={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
+                                className="flex flex-col items-center gap-3"
+                            >
+                                <span className="text-[10px] font-black uppercase tracking-[0.5em] text-[var(--theme-accent)]">الذكر الروحي</span>
+                                <span className="font-amiri text-4xl text-[var(--card-text)] font-black tracking-tight drop-shadow-2xl">
+                                    {selectedDhikr.arabic}
+                                </span>
+                            </motion.div>
+                        </AnimatePresence>
 
-                            {/* Liquid Glass specular gloss layers */}
-                            <div className="absolute inset-0 bg-white/[0.01] dark:bg-black/[0.15] backdrop-blur-[30px] rounded-full pointer-events-none" />
-                            <div className="absolute top-1 left-6 right-6 h-[40%] bg-gradient-to-b from-white/25 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none" />
-                            <div className="absolute inset-2 border-t border-l border-white/20 rounded-full opacity-55 pointer-events-none blur-[1px]" />
+                        {/* The Central Liquid Orb */}
+                        <div className="relative w-72 h-72">
+                            {/* Glow layers */}
+                            <div className="absolute inset-0 bg-[var(--theme-accent)]/20 blur-[60px] rounded-full animate-pulse" />
+                            <div className="absolute inset-4 bg-emerald-500/10 blur-[35px] rounded-full" />
                             
-                            {settings.reducedMotion ? (
-                                <div className="relative z-10 flex flex-col items-center">
-                                    <span className="text-8xl font-black text-gray-900 dark:text-white drop-shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
-                                        {formatNumber(localCount)}
-                                    </span>
-                                </div>
-                            ) : (
-                                <AnimatePresence mode="popLayout">
-                                    <motion.div 
-                                        key={localCount}
-                                        initial={{ opacity: 0, scale: 0.5, y: 20 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 2, y: -20, filter: 'blur(10px)' }}
-                                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                        className="relative z-10 flex flex-col items-center"
-                                    >
+                            {/* The Liquid Surface with Fluid Colors and Liquid Glass */}
+                            <div className="absolute inset-0 bg-white/10 dark:bg-black/20 border border-white/30 dark:border-white/[0.08] shadow-[inset_0_4px_12px_rgba(255,255,255,0.15),_inset_0_-4px_12px_rgba(0,0,0,0.4)] overflow-hidden flex items-center justify-center rounded-full group">
+                                
+                                {/* Inner Water/Liquid Flows */}
+                                {!settings.reducedMotion && (
+                                    <>
+                                        {/* Liquid Blob 1 */}
+                                        <motion.div
+                                            animate={{
+                                                x: [-30, 20, -10, -30],
+                                                y: [-15, 25, -20, -15],
+                                                scale: [1, 1.25, 0.9, 1],
+                                                borderRadius: [
+                                                    "42% 58% 70% 30% / 45% 45% 55% 55%",
+                                                    "70% 30% 52% 48% / 60% 40% 60% 40%",
+                                                    "42% 58% 70% 30% / 45% 45% 55% 55%"
+                                                ]
+                                            }}
+                                            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute -right-8 -top-8 w-44 h-44 bg-gradient-to-br from-emerald-500/40 via-teal-500/30 to-cyan-500/20 blur-[20px] pointer-events-none"
+                                        />
+                                        {/* Liquid Blob 2 */}
+                                        <motion.div
+                                            animate={{
+                                                x: [25, -20, 15, 25],
+                                                y: [20, -15, 20, 20],
+                                                scale: [0.9, 1.2, 0.95, 0.9],
+                                                borderRadius: [
+                                                    "50% 50% 30% 70% / 50% 60% 40% 50%",
+                                                    "30% 70% 70% 30% / 50% 30% 70% 50%",
+                                                    "50% 50% 30% 70% / 50% 60% 40% 50%"
+                                                ]
+                                            }}
+                                            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute -left-8 -bottom-8 w-44 h-44 bg-gradient-to-br from-indigo-500/30 via-purple-500/25 to-pink-500/15 blur-[20px] pointer-events-none"
+                                        />
+                                        {/* Liquid Blob 3 */}
+                                        <motion.div
+                                            animate={{
+                                                x: [-15, 20, -10, -15],
+                                                y: [20, -15, 15, 20],
+                                                scale: [1, 1.15, 0.9, 1],
+                                                borderRadius: [
+                                                    "35% 65% 55% 45% / 55% 35% 65% 45%",
+                                                    "60% 40% 40% 60% / 40% 60% 50% 50%",
+                                                    "35% 65% 55% 45% / 55% 35% 65% 45%"
+                                                ]
+                                            }}
+                                            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute right-10 bottom-10 w-36 h-36 bg-gradient-to-br from-amber-500/25 via-orange-500/20 to-rose-500/15 blur-[15px] pointer-events-none"
+                                        />
+                                    </>
+                                )}
+
+                                {/* Liquid Glass specular gloss layers */}
+                                <div className="absolute inset-0 bg-white/[0.01] dark:bg-black/[0.15] backdrop-blur-[30px] rounded-full pointer-events-none" />
+                                <div className="absolute top-1 left-6 right-6 h-[40%] bg-gradient-to-b from-white/25 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none" />
+                                <div className="absolute inset-2 border-t border-l border-white/20 rounded-full opacity-55 pointer-events-none blur-[1px]" />
+                                
+                                {settings.reducedMotion ? (
+                                    <div className="relative z-10 flex flex-col items-center">
                                         <span className="text-8xl font-black text-gray-900 dark:text-white drop-shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
                                             {formatNumber(localCount)}
                                         </span>
-                                    </motion.div>
-                                </AnimatePresence>
-                            )}
-                        </div>
+                                    </div>
+                                ) : (
+                                    <AnimatePresence mode="popLayout">
+                                        <motion.div 
+                                            key={localCount}
+                                            initial={{ opacity: 0, scale: 0.5, y: 20 }}
+                                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                                            exit={{ opacity: 0, scale: 2, y: -20, filter: 'blur(10px)' }}
+                                            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                                            className="relative z-10 flex flex-col items-center"
+                                        >
+                                            <span className="text-8xl font-black text-gray-900 dark:text-white drop-shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+                                                {formatNumber(localCount)}
+                                            </span>
+                                        </motion.div>
+                                    </AnimatePresence>
+                                )}
+                            </div>
 
-                        {/* Orbiting Particles */}
-                        <motion.div 
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                            className="absolute inset-[-40px] pointer-events-none"
-                        >
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-[var(--theme-accent)] rounded-full blur-[2px] shadow-[0_0_10px_var(--theme-accent)]" />
-                        </motion.div>
-                    </div>
-
-                    {/* Progress Indicator */}
-                    <div className="flex flex-col items-center gap-6">
-                        <div className="w-48 h-1 bg-[var(--card-bg)] rounded-full overflow-hidden">
+                            {/* Orbiting Particles */}
                             <motion.div 
-                                animate={{ width: `${progress}%` }}
-                                className="h-full bg-gradient-to-r from-[var(--theme-accent)]/40 to-[var(--theme-accent)] shadow-[0_0_10px_rgba(var(--theme-accent-rgb),0.5)]"
-                                transition={{ type: "spring", stiffness: 100 }}
-                            />
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+                                className="absolute inset-[-40px] pointer-events-none"
+                            >
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-[var(--theme-accent)] rounded-full blur-[2px] shadow-[0_0_10px_var(--theme-accent)]" />
+                            </motion.div>
                         </div>
-                        <div className="flex gap-12">
-                            <div className="flex flex-col items-center">
-                                <span className="text-[7px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.3em] mb-1">جلسات اليوم</span>
-                                <span className="text-xs font-black text-[var(--theme-accent)] opacity-60 font-mono">{formatNumber(currentDaySessions)}</span>
+
+                        {/* Progress Indicator */}
+                        <div className="flex flex-col items-center gap-6">
+                            <div className="w-48 h-1 bg-[var(--card-bg)] rounded-full overflow-hidden">
+                                <motion.div 
+                                    animate={{ width: `${progress}%` }}
+                                    className="h-full bg-gradient-to-r from-[var(--theme-accent)]/40 to-[var(--theme-accent)] shadow-[0_0_10px_rgba(var(--theme-accent-rgb),0.5)]"
+                                    transition={{ type: "spring", stiffness: 100 }}
+                                />
                             </div>
-                            <div className="flex flex-col items-center">
-                                <span className="text-[7px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.3em] mb-1">الهدف</span>
-                                <span className="text-xs font-black text-[var(--card-text-muted)] font-mono">{formatNumber(goal)}</span>
+                            <div className="flex gap-12">
+                                <div className="flex flex-col items-center">
+                                    <span className="text-[7px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.3em] mb-1">جلسات اليوم</span>
+                                    <span className="text-xs font-black text-[var(--theme-accent)] opacity-60 font-mono">{formatNumber(currentDaySessions)}</span>
+                                </div>
+                                <div className="flex flex-col items-center">
+                                    <span className="text-[7px] font-black text-[var(--card-text-muted)] uppercase tracking-[0.3em] mb-1">الهدف</span>
+                                    <span className="text-xs font-black text-[var(--card-text-muted)] font-mono">{formatNumber(goal)}</span>
+                                </div>
                             </div>
                         </div>
+                    </motion.button>
+
+                    {/* Floating Top Hint */}
+                    <div className="absolute bottom-40 left-0 right-0 p-10 flex flex-col items-center animate-pulse pointer-events-none opacity-20">
+                        <span className="text-[7px] font-black text-[var(--card-text)] uppercase tracking-[1em]">انقر في أي مكان للتسبيح</span>
                     </div>
-                </motion.button>
-
-                {/* Floating Top Hint */}
-                <div className="absolute bottom-40 left-0 right-0 p-10 flex flex-col items-center animate-pulse pointer-events-none opacity-20">
-                    <span className="text-[7px] font-black text-[var(--card-text)] uppercase tracking-[1em]">انقر في أي مكان للتسبيح</span>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className={`w-full h-full overflow-hidden bg-transparent rtl font-sans flex flex-col items-center justify-center relative transition-colors duration-700 ${isFocusMode ? 'bg-[#020604]' : ''}`}>
+                </>
+            ) : (
+                <>
             {/* Floating Top Header Controls */}
             {!isFocusMode && (
                 <div className="absolute top-2 md:top-4 lg:top-8 left-0 right-0 w-full flex justify-center z-50">
@@ -702,137 +752,151 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
             </AnimatePresence>
 
             {/* Main Interactive Tasbih Area */}
-            <div className={`relative w-full max-w-[340px] aspect-square flex items-center justify-center z-10 transition-transform duration-1000 ${isFocusMode ? 'scale-110 translate-y-8' : 'scale-100 translate-y-4'}`}>
-                
-                {/* Immersive Outer Glow */}
-                <div className="absolute inset-[-40px] bg-[var(--theme-accent)]/5 rounded-full blur-2xl pointer-events-none animate-pulse duration-3000" />
-                
-                {/* Continuous Circular Progress Ring */}
-                <svg className="absolute inset-[-20px] w-[calc(100%+40px)] h-[calc(100%+40px)] pointer-events-none -rotate-90">
-                    <circle 
-                        cx="50%" cy="50%" r="48%" 
-                        stroke="currentColor" 
-                        strokeWidth="2" 
-                        fill="none" 
-                        className="text-gray-200 dark:text-zinc-800 opacity-20"
+            {settings.tasbihDesign === 'beads' ? (
+                <div className={`w-full max-w-sm px-4 flex flex-col items-center justify-center z-10 transition-transform duration-1000 ${isFocusMode ? 'scale-105 translate-y-8' : 'scale-100 translate-y-4'}`}>
+                    <BeadSliderTasbih 
+                        localCount={localCount}
+                        goal={goal}
+                        onIncrement={handleIncrement}
+                        formatNumber={formatNumber}
+                        isFocusMode={isFocusMode}
+                        selectedDhikr={selectedDhikr}
+                        currentDaySessions={currentDaySessions}
+                        dhikrs={dhikrs}
                     />
-                    <motion.circle 
-                        cx="50%" cy="50%" r="48%" 
-                        stroke="currentColor" 
-                        strokeWidth="4" 
-                        fill="none" 
-                        strokeLinecap="round"
-                        strokeDasharray="300%"
-                        initial={{ strokeDashoffset: "300%" }}
-                        animate={{ strokeDashoffset: `${300 - (progress * 3)}%` }}
-                        transition={{ type: "spring", stiffness: 50, damping: 20 }}
-                        className="text-[var(--theme-accent)] drop-shadow-[0_0_8px_rgba(var(--theme-accent-rgb),0.5)]"
-                    />
-                </svg>
-
-                {/* Main Counter Button (The Pebble) with Dynamic Liquid Shifting and Liquid Glass */}
-                <motion.button 
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleIncrement();
-                    }}
-                    onContextMenu={(e) => { e.preventDefault(); handleReset(); }}
-                    whileTap={{ scale: 0.95 }}
-                    className="absolute inset-0 rounded-full border border-white/40 dark:border-white/[0.08] outline-none overflow-hidden flex flex-col items-center justify-center transition-all duration-700 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] bg-white/10 dark:bg-black/20"
-                >
-                    {/* Fluid Liquid Flowing Gradients behind the glassy layer */}
-                    {!settings.reducedMotion && (
-                        <>
-                            {/* Fluid Blob 1 */}
-                            <motion.div
-                                animate={{
-                                    x: [-20, 30, -10, -20],
-                                    y: [-10, 20, -30, -10],
-                                    scale: [1, 1.25, 0.9, 1],
-                                    borderRadius: [
-                                        "42% 58% 70% 30% / 45% 45% 55% 55%",
-                                        "70% 30% 52% 48% / 60% 40% 60% 40%",
-                                        "42% 58% 70% 30% / 45% 45% 55% 55%"
-                                    ]
-                                }}
-                                transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute -right-10 -top-10 w-48 h-48 bg-gradient-to-br from-emerald-500/35 via-teal-500/25 to-cyan-500/20 blur-[25px] pointer-events-none"
-                            />
-                            {/* Fluid Blob 2 */}
-                            <motion.div
-                                animate={{
-                                    x: [20, -30, 15, 20],
-                                    y: [20, -10, 25, 20],
-                                    scale: [0.9, 1.2, 0.95, 0.9],
-                                    borderRadius: [
-                                        "50% 50% 30% 70% / 50% 60% 40% 50%",
-                                        "30% 70% 70% 30% / 50% 30% 70% 50%",
-                                        "50% 50% 30% 70% / 50% 60% 40% 50%"
-                                    ]
-                                }}
-                                transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute -left-10 -bottom-10 w-48 h-48 bg-gradient-to-br from-indigo-500/25 via-purple-500/20 to-pink-500/15 blur-[25px] pointer-events-none"
-                            />
-                            {/* Fluid Blob 3 */}
-                            <motion.div
-                                animate={{
-                                    x: [-10, 15, -20, -10],
-                                    y: [30, -20, 10, 30],
-                                    scale: [1, 1.15, 0.85, 1],
-                                    borderRadius: [
-                                        "35% 65% 55% 45% / 55% 35% 65% 45%",
-                                        "60% 40% 40% 60% / 40% 60% 50% 50%",
-                                        "35% 65% 55% 45% / 55% 35% 65% 45%"
-                                    ]
-                                }}
-                                transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute right-12 bottom-12 w-40 h-40 bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-rose-500/10 blur-[20px] pointer-events-none"
-                            />
-                        </>
-                    )}
-
-                    {/* Highly-realistic Liquid Glass frosted specular reflections */}
-                    <div className="absolute inset-0 bg-white/[0.01] dark:bg-black/[0.15] backdrop-blur-[35px] rounded-full pointer-events-none" />
-                    <div className="absolute top-1 left-6 right-6 h-[40%] bg-gradient-to-b from-white/25 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none" />
-                    <div className="absolute inset-2 border-t border-l border-white/20 rounded-full opacity-55 pointer-events-none blur-[1px]" />
-                    <div className="absolute inset-0 rounded-full shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),_inset_0_-2px_4px_rgba(0,0,0,0.2)] pointer-events-none" />
+                </div>
+            ) : (
+                <div className={`relative w-full max-w-[340px] aspect-square flex items-center justify-center z-10 transition-transform duration-1000 ${isFocusMode ? 'scale-110 translate-y-8' : 'scale-100 translate-y-4'}`}>
+                    {/* Immersive Outer Glow */}
+                    <div className="absolute inset-[-40px] bg-[var(--theme-accent)]/5 rounded-full blur-2xl pointer-events-none animate-pulse duration-3000" />
                     
-                    <div className="relative z-10 flex flex-col items-center gap-1 mt-4">
-                        <AnimatePresence mode="popLayout">
-                            <motion.div 
-                                key={localCount}
-                                initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 1.1, filter: 'blur(4px)', y: -10 }}
-                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                            >
-                                <span className={`text-8xl md:text-9xl font-black font-mono tracking-tighter ${isFocusMode ? 'text-white' : 'text-[var(--card-text)]'}`}>
-                                    {formatNumber(localCount)}
-                                </span>
-                            </motion.div>
-                        </AnimatePresence>
+                    {/* Continuous Circular Progress Ring */}
+                    <svg className="absolute inset-[-20px] w-[calc(100%+40px)] h-[calc(100%+40px)] pointer-events-none -rotate-90">
+                        <circle 
+                            cx="50%" cy="50%" r="48%" 
+                            stroke="currentColor" 
+                            strokeWidth="2" 
+                            fill="none" 
+                            className="text-gray-200 dark:text-zinc-800 opacity-20"
+                        />
+                        <motion.circle 
+                            cx="50%" cy="50%" r="48%" 
+                            stroke="currentColor" 
+                            strokeWidth="4" 
+                            fill="none" 
+                            strokeLinecap="round"
+                            strokeDasharray="300%"
+                            initial={{ strokeDashoffset: "300%" }}
+                            animate={{ strokeDashoffset: `${300 - (progress * 3)}%` }}
+                            transition={{ type: "spring", stiffness: 50, damping: 20 }}
+                            className="text-[var(--theme-accent)] drop-shadow-[0_0_8px_rgba(var(--theme-accent-rgb),0.5)]"
+                        />
+                    </svg>
+
+                    {/* Main Counter Button (The Pebble) with Dynamic Liquid Shifting and Liquid Glass */}
+                    <motion.button 
+                        onClick={(e) => {
+                            e.preventDefault();
+                            handleIncrement();
+                        }}
+                        onContextMenu={(e) => { e.preventDefault(); handleReset(); }}
+                        whileTap={{ scale: 0.95 }}
+                        className="absolute inset-0 rounded-full border border-white/40 dark:border-white/[0.08] outline-none overflow-hidden flex flex-col items-center justify-center transition-all duration-700 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] bg-white/10 dark:bg-black/20"
+                    >
+                        {/* Fluid Liquid Flowing Gradients behind the glassy layer */}
+                        {!settings.reducedMotion && (
+                            <>
+                                {/* Fluid Blob 1 */}
+                                <motion.div
+                                    animate={{
+                                        x: [-20, 30, -10, -20],
+                                        y: [-10, 20, -30, -10],
+                                        scale: [1, 1.25, 0.9, 1],
+                                        borderRadius: [
+                                            "42% 58% 70% 30% / 45% 45% 55% 55%",
+                                            "70% 30% 52% 48% / 60% 40% 60% 40%",
+                                            "42% 58% 70% 30% / 45% 45% 55% 55%"
+                                        ]
+                                    }}
+                                    transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute -right-10 -top-10 w-48 h-48 bg-gradient-to-br from-emerald-500/35 via-teal-500/25 to-cyan-500/20 blur-[25px] pointer-events-none"
+                                />
+                                {/* Fluid Blob 2 */}
+                                <motion.div
+                                    animate={{
+                                        x: [20, -30, 15, 20],
+                                        y: [20, -10, 25, 20],
+                                        scale: [0.9, 1.2, 0.95, 0.9],
+                                        borderRadius: [
+                                            "50% 50% 30% 70% / 50% 60% 40% 50%",
+                                            "30% 70% 70% 30% / 50% 30% 70% 50%",
+                                            "50% 50% 30% 70% / 50% 60% 40% 50%"
+                                        ]
+                                    }}
+                                    transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute -left-10 -bottom-10 w-48 h-48 bg-gradient-to-br from-indigo-500/25 via-purple-500/20 to-pink-500/15 blur-[25px] pointer-events-none"
+                                />
+                                {/* Fluid Blob 3 */}
+                                <motion.div
+                                    animate={{
+                                        x: [-10, 15, -20, -10],
+                                        y: [30, -20, 10, 30],
+                                        scale: [1, 1.15, 0.85, 1],
+                                        borderRadius: [
+                                            "35% 65% 55% 45% / 55% 35% 65% 45%",
+                                            "60% 40% 40% 60% / 40% 60% 50% 50%",
+                                            "35% 65% 55% 45% / 55% 35% 65% 45%"
+                                        ]
+                                    }}
+                                    transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute right-12 bottom-12 w-40 h-40 bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-rose-500/10 blur-[20px] pointer-events-none"
+                                />
+                            </>
+                        )}
+
+                        {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                        <div className="absolute inset-0 bg-white/[0.01] dark:bg-black/[0.15] backdrop-blur-[35px] rounded-full pointer-events-none" />
+                        <div className="absolute top-1 left-6 right-6 h-[40%] bg-gradient-to-b from-white/25 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none" />
+                        <div className="absolute inset-2 border-t border-l border-white/20 rounded-full opacity-55 pointer-events-none blur-[1px]" />
+                        <div className="absolute inset-0 rounded-full shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),_inset_0_-2px_4px_rgba(0,0,0,0.2)] pointer-events-none" />
                         
+                        <div className="relative z-10 flex flex-col items-center gap-1 mt-4">
+                            <AnimatePresence mode="popLayout">
+                                <motion.div 
+                                    key={localCount}
+                                    initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 1.1, filter: 'blur(4px)', y: -10 }}
+                                    transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                                >
+                                    <span className={`text-8xl md:text-9xl font-black font-mono tracking-tighter ${isFocusMode ? 'text-white' : 'text-[var(--card-text)]'}`}>
+                                        {formatNumber(localCount)}
+                                    </span>
+                                </motion.div>
+                            </AnimatePresence>
+                            
+                            {!isFocusMode && (
+                                <div className="flex flex-col items-center opacity-40 group-hover:opacity-100 transition-opacity">
+                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                                        العدد
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+
                         {!isFocusMode && (
-                            <div className="flex flex-col items-center opacity-40 group-hover:opacity-100 transition-opacity">
-                                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-                                    العدد
-                                </span>
+                            <div className="absolute bottom-12 flex flex-col items-center gap-1 opacity-20">
+                                <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                                <div className="w-1 h-1 rounded-full bg-gray-400" />
                             </div>
                         )}
-                    </div>
-
-                    {!isFocusMode && (
-                        <div className="absolute bottom-12 flex flex-col items-center gap-1 opacity-20">
-                            <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                            <div className="w-1 h-1 rounded-full bg-gray-400" />
-                        </div>
-                    )}
-                </motion.button>
-            </div>
+                    </motion.button>
+                </div>
+            )}
 
             {/* Smart Session Info Panel (Bottom) */}
             <AnimatePresence>
-                {!isFocusMode && (
+                {!isFocusMode && settings.tasbihDesign !== 'beads' && (
                     <motion.div 
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -862,6 +926,8 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                     </motion.div>
                 )}
             </AnimatePresence>
+                </>
+            )}
 
             {/* Focus Mode Exit Prompt */}
             <AnimatePresence>
@@ -1302,15 +1368,24 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                             {/* Design mode selectors */}
                             <div className="p-4 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] space-y-3">
                                 <h4 className="text-xs font-black text-[var(--card-text-muted)] text-right">الأنماط الروحية للمسبحة</h4>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 gap-2">
                                     <button
                                         onClick={() => {
                                             if ('vibrate' in navigator) navigator.vibrate(20);
                                             setSettings(s => ({ ...s, tasbihDesign: 'classic', isSeniorMode: false }));
                                         }}
-                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) !== 'zen' && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
+                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${((settings.tasbihDesign as string) === 'classic' || !settings.tasbihDesign) && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
                                     >
                                         كلاسيكي
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            if ('vibrate' in navigator) navigator.vibrate(20);
+                                            setSettings(s => ({ ...s, tasbihDesign: 'beads', isSeniorMode: false }));
+                                        }}
+                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) === 'beads' && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
+                                    >
+                                        الخرز المنزلق (الجديد)
                                     </button>
                                     <button
                                         onClick={() => {

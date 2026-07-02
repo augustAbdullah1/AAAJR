@@ -42,6 +42,15 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
     const [isFocusBoardOpen, setIsFocusBoardOpen] = useState(false);
     const [lastInteractionTime, setLastInteractionTime] = useState<number>(Date.now());
 
+    // Reciters State
+    const RECITERS = useMemo(() => [
+        { id: 'ar.alafasy', name: 'الشيخ مشاري العفاسي' },
+        { id: 'ar.mahermuaiqly', name: 'الشيخ ماهر المعيقلي' },
+        { id: 'ar.abdulbasitmurattal', name: 'الشيخ عبد الباسط عبد الصمد' },
+        { id: 'ar.yasseraldossary', name: 'الشيخ ياسر الدوسري' }
+    ], []);
+    const [selectedReciter, setSelectedReciter] = useState('ar.alafasy');
+
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const serenityAudioRef = useRef<HTMLAudioElement | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -115,7 +124,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
             detail: `استمع إلى صوت الآية من سورة ${ayah.surah?.name}`
         });
 
-        const audioUrl = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.number}.mp3`;
+        const audioUrl = `https://cdn.islamic.network/quran/audio/128/${selectedReciter}/${ayah.number}.mp3`;
         audioRef.current = new Audio(audioUrl);
         audioRef.current.play();
         setPlayingAyah(ayah);
@@ -125,7 +134,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
         };
     };
 
-    // Auto scroll driver
+    // Auto scroll driver with automated page turn
     useEffect(() => {
         if (autoScrollIntervalRef.current) {
             clearInterval(autoScrollIntervalRef.current);
@@ -134,14 +143,26 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
 
         if (autoScrollActive && !loading && scrollContainerRef.current) {
             // Speed settings:
-            // 1x = scroll 1px every 40ms
-            // 2x = scroll 1px every 25ms
-            // 3x = scroll 1px every 15ms
+            // 1x = scroll 1px every 42ms
+            // 2x = scroll 1px every 26ms
+            // 3x = scroll 1px every 14ms
             const intervalMs = autoScrollSpeed === 1 ? 42 : autoScrollSpeed === 2 ? 26 : 14;
 
             autoScrollIntervalRef.current = setInterval(() => {
                 if (scrollContainerRef.current) {
-                    scrollContainerRef.current.scrollTop += 1;
+                    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+                    // Check if reached the bottom of the page content
+                    if (scrollTop + clientHeight >= scrollHeight - 8) {
+                        if (pageNumber < 604) {
+                            clearInterval(autoScrollIntervalRef.current!);
+                            triggerHaptic();
+                            setPageNumber(prev => prev + 1);
+                        } else {
+                            setAutoScrollActive(false);
+                        }
+                    } else {
+                        scrollContainerRef.current.scrollTop += 1;
+                    }
                 }
             }, intervalMs);
         }
@@ -232,12 +253,15 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
             case 'classic_kaaba':
                 return {
                     bg: 'bg-[#060608]',
-                    text: 'text-amber-100/90',
+                    text: 'text-amber-100/95',
                     accent: '#d4af37',
-                    border: 'border-amber-900/40',
-                    cardBg: 'bg-gray-50 dark:bg-zinc-900',
+                    border: 'border-amber-950/50',
+                    cardBg: 'bg-[#0e0e14]/90 border-amber-900/30',
+                    headerBg: 'bg-[#0c0c10]/95 backdrop-blur-md border-amber-950/40',
+                    panelBg: 'bg-[#0c0c10]/95 backdrop-blur-md border-amber-950/40 border-t text-amber-100',
+                    buttonBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20',
                     frame: 'brightness-125 saturate-150',
-                    highlight: 'bg-amber-500/10'
+                    highlight: 'bg-amber-500/15'
                 };
             case 'ancient_parchment':
                 return {
@@ -245,19 +269,25 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                     text: 'text-[#2b1d0c]',
                     accent: '#b8860b',
                     border: 'border-[#dfcfb0]',
-                    cardBg: 'bg-[#f5e9c9]',
+                    cardBg: 'bg-[#eedca4]/50 border-[#b8860b]/20',
+                    headerBg: 'bg-[#f4e6c3]/95 backdrop-blur-md border-[#dfcfb0]',
+                    panelBg: 'bg-[#f2e1b4] border-[#dfcfb0] border-t text-[#2b1d0c]',
+                    buttonBg: 'bg-[#b8860b]/10 text-[#2b1d0c] border-[#b8860b]/20 hover:bg-[#b8860b]/20',
                     frame: 'sepia contrast-125 opacity-40',
-                    highlight: 'bg-[#b8860b]/10'
+                    highlight: 'bg-[#b8860b]/15 border border-[#b8860b]/20'
                 };
             case 'olive_garden':
                 return {
                     bg: 'bg-[#0f1f1a]',
-                    text: 'text-emerald-50/90',
+                    text: 'text-emerald-50/95',
                     accent: '#10b981',
-                    border: 'border-emerald-800/30',
-                    cardBg: 'bg-gray-50 dark:bg-zinc-900',
+                    border: 'border-emerald-950/50',
+                    cardBg: 'bg-[#152e26]/70 border-emerald-800/20',
+                    headerBg: 'bg-[#0a1512]/95 backdrop-blur-md border-emerald-950/40',
+                    panelBg: 'bg-[#0a1512]/95 backdrop-blur-md border-emerald-950/40 border-t text-emerald-50',
+                    buttonBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20',
                     frame: 'brightness-110 hue-rotate-60',
-                    highlight: 'bg-emerald-500/15'
+                    highlight: 'bg-emerald-500/20'
                 };
             case 'pure_white':
             default:
@@ -266,7 +296,10 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                     text: 'text-slate-900',
                     accent: '#0f172a',
                     border: 'border-slate-200',
-                    cardBg: 'bg-slate-50',
+                    cardBg: 'bg-slate-50 border-slate-200',
+                    headerBg: 'bg-white/95 backdrop-blur-md border-slate-200',
+                    panelBg: 'bg-white border-slate-200 border-t text-slate-900',
+                    buttonBg: 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200',
                     frame: 'opacity-20 contrast-125',
                     highlight: 'bg-slate-500/10'
                 };
@@ -298,7 +331,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                         initial={{ y: -100, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: -100, opacity: 0 }}
-                        className="w-full p-5 flex items-center justify-between border-b bg-gray-50 dark:bg-zinc-900  fixed top-0 z-[210] transition-colors"
+                        className={`w-full p-5 flex items-center justify-between border-b ${parchmentStyles.headerBg} fixed top-0 z-[210] transition-colors`}
                         style={{ borderColor: parchment === 'pure_white' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)' }}
                     >
                         <BackButton 
@@ -306,11 +339,13 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                 triggerHaptic();
                                 onClose();
                             }}
+                            relative
+                            className="z-[250] hover:scale-105 active:scale-95 text-[var(--card-text)]"
                         />
                         
                         <div className="flex flex-col items-center text-center">
                             <h3 className={`text-xl font-black font-amiri tracking-tight ${parchmentStyles.text}`}>المصحف الشريف</h3>
-                            <div className="px-3.5 py-0.5 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] mt-1">
+                            <div className={`px-3.5 py-0.5 rounded-full bg-black/5 dark:bg-white/5 border ${parchmentStyles.border} mt-1`}>
                                 <span className="text-[10px] text-amber-500 font-black tracking-[0.25em]">الـجزء {toArabicNumerals(Math.ceil(pageNumber / 20))} • الصفحة {toArabicNumerals(pageNumber)}</span>
                             </div>
                         </div>
@@ -330,11 +365,11 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                 className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                                     isQuietMode 
                                     ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20' 
-                                    : 'bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'
+                                    : `bg-black/5 dark:bg-white/5 border ${parchmentStyles.border} text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white`
                                 }`}
                                 title={isQuietMode ? "إغلاق وضع القراءة الهادئة" : "تفعيل كتم المشتتات والهدوء"}
                             >
-                                {isQuietMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                {isQuietMode ? <EyeOff className="w-4 h-4 text-black" /> : <Eye className={`w-4 h-4 ${parchmentStyles.text}`} />}
                             </motion.button>
 
                             {/* Control hub button */}
@@ -344,9 +379,9 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                     triggerHaptic();
                                     setIsFocusBoardOpen(true);
                                 }}
-                                className="w-10 h-10 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white"
+                                className={`w-10 h-10 rounded-xl bg-black/5 dark:bg-white/5 border ${parchmentStyles.border} flex items-center justify-center text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white`}
                             >
-                                <Sliders className="w-4 h-4" />
+                                <Sliders className={`w-4 h-4 ${parchmentStyles.text}`} />
                             </motion.button>
                         </div>
                     </motion.div>
@@ -526,16 +561,19 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                         initial={{ opacity: 0, y: 40 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 40 }}
-                        className="fixed bottom-6 right-6 z-[220] p-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400/80  select-none pointer-events-auto cursor-pointer"
-                        onClick={handleCanvasInteraction}
+                        className="fixed bottom-6 right-6 z-[220] p-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400/80 select-none pointer-events-auto cursor-pointer"
+                        onClick={() => {
+                            triggerHaptic();
+                            setShowControls(true);
+                            setLastInteractionTime(Date.now());
+                        }}
                     >
-                        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-50 dark:bg-zinc-900 text-[10px] font-bold">
+                        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-zinc-900 text-[10px] font-bold">
                             📖
                         </div>
                     </motion.div>
                 )}
             </AnimatePresence>
-
             {/* Comprehensive "Quiet Devotion & Serenity" Bottom Sheet Modal */}
             <AnimatePresence>
                 {isFocusBoardOpen && (
@@ -544,7 +582,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-gray-50 dark:bg-zinc-900 "
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
                             onClick={() => setIsFocusBoardOpen(false)}
                         />
                         
@@ -553,10 +591,10 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                             animate={{ y: 0 }}
                             exit={{ y: "100%" }}
                             transition={{ type: "spring", damping: 28, stiffness: 350 }}
-                            className="relative w-full max-w-lg mx-auto bg-[#0d0d12] border-t border-[var(--card-border)] rounded-t-[3rem] p-6 text-right pb-10 z-[290] overflow-y-auto no-scrollbar max-h-[85vh]"
+                            className={`relative w-full max-w-lg mx-auto ${parchmentStyles.panelBg} rounded-t-[3rem] p-6 text-right pb-10 z-[290] overflow-y-auto no-scrollbar max-h-[85vh] transition-colors duration-300`}
                             dir="rtl"
                         >
-                            <div className="w-12 h-1 bg-[var(--card-bg)] rounded-full mx-auto mb-6" />
+                            <div className="w-12 h-1 bg-black/20 dark:bg-white/20 rounded-full mx-auto mb-6" />
 
                             <div className="flex items-center justify-between mb-6 flex-row-reverse">
                                 <div className="flex items-center gap-3">
@@ -564,13 +602,13 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                         <Sparkles className="w-5 h-5" />
                                     </div>
                                     <div className="flex flex-col items-start">
-                                        <h4 className="text-lg font-black font-amiri text-[var(--card-text)] leading-tight">ستوديو التدبر والهدوء</h4>
-                                        <span className="text-[8.5px] text-[var(--card-text-muted)] uppercase tracking-[0.1em]">Distraction-Free Quiet Reading Controls</span>
+                                        <h4 className="text-lg font-black font-amiri leading-tight">ستوديو التدبر والهدوء</h4>
+                                        <span className="text-[8.5px] opacity-70 uppercase tracking-[0.1em]">Distraction-Free Quiet Reading Controls</span>
                                     </div>
                                 </div>
                                 <button 
                                     onClick={() => setIsFocusBoardOpen(false)}
-                                    className="w-9 h-9 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center text-[var(--card-text-muted)]"
+                                    className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 flex items-center justify-center text-[var(--card-text-muted)] hover:scale-105 active:scale-95 transition-all"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -579,10 +617,10 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                             <div className="space-y-6">
                                 
                                 {/* 1. Quiet Mode switch */}
-                                <div className="p-4 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl flex items-center justify-between gap-4">
+                                <div className={`p-4 ${parchmentStyles.cardBg} border ${parchmentStyles.border} rounded-2xl flex items-center justify-between gap-4 transition-all duration-300`}>
                                     <div className="flex flex-col text-right">
-                                        <span className="text-xs font-black text-[var(--card-text)]">الوضع الهادئ الخالي من المشتتات</span>
-                                        <span className="text-[8px] text-[var(--card-text-muted)] mt-0.5 leading-relaxed">إخفاء الأزرار تلقائياً والتجول بين الصفحات بلا عوائق بصرية</span>
+                                        <span className="text-xs font-black">الوضع الهادئ الخالي من المشتتات</span>
+                                        <span className="text-[8px] opacity-70 mt-0.5 leading-relaxed">إخفاء الأزرار تلقائياً والتجول بين الصفحات بلا عوائق بصرية</span>
                                     </div>
                                     <button
                                         onClick={() => {
@@ -590,37 +628,37 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                             setIsQuietMode(!isQuietMode);
                                         }}
                                         className={`w-14 h-8 rounded-full p-1 transition-colors relative ${
-                                            isQuietMode ? 'bg-amber-500' : 'bg-[var(--card-bg)]'
+                                            isQuietMode ? 'bg-amber-500' : 'bg-black/15 dark:bg-white/10'
                                         }`}
                                     >
-                                        <div className={`w-6 h-6 rounded-full bg-white dark:bg-black transition-transform duration-300 ${isQuietMode ? '-translate-x-6' : 'translate-x-0'}`} />
+                                        <div className={`w-6 h-6 rounded-full bg-white dark:bg-zinc-900 transition-transform duration-300 ${isQuietMode ? '-translate-x-6' : 'translate-x-0'}`} />
                                     </button>
                                 </div>
 
                                 {/* 2. Font sizing */}
-                                <div className="p-4 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl space-y-3">
+                                <div className={`p-4 ${parchmentStyles.cardBg} border ${parchmentStyles.border} rounded-2xl space-y-3 transition-all duration-300`}>
                                     <div className="flex items-center justify-between text-right flex-row-reverse">
                                         <div className="flex flex-col">
-                                            <span className="text-xs font-black text-[var(--card-text)]">قياس خط التلاوة الكريمة</span>
-                                            <span className="text-[7.5px] text-[var(--card-text-muted)]">Text sizing for relaxed reading</span>
+                                            <span className="text-xs font-black">قياس خط التلاوة الكريمة</span>
+                                            <span className="text-[7.5px] opacity-70">Text sizing for relaxed reading</span>
                                         </div>
-                                        <span className="text-sm font-bold font-mono text-amber-400">{toArabicNumerals(fontSize)}px</span>
+                                        <span className="text-sm font-bold font-mono text-amber-500">{toArabicNumerals(fontSize)}px</span>
                                     </div>
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => { triggerHaptic(); setFontSize(prev => Math.max(16, prev - 2)); }}
-                                            className="flex-1 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--card-text-muted)] text-lg font-black hover:text-gray-900 dark:hover:text-white"
+                                            className={`flex-1 py-2 rounded-xl border ${parchmentStyles.buttonBg} text-lg font-black transition-all`}
                                         >-</button>
                                         <button 
                                             onClick={() => { triggerHaptic(); setFontSize(prev => Math.min(54, prev + 2)); }}
-                                            className="flex-1 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--card-text-muted)] text-lg font-black hover:text-gray-900 dark:hover:text-white"
+                                            className={`flex-1 py-2 rounded-xl border ${parchmentStyles.buttonBg} text-lg font-black transition-all`}
                                         >+</button>
                                     </div>
                                 </div>
 
                                 {/* 3. Parchments styles */}
                                 <div className="space-y-2.5">
-                                    <span className="text-[9px] font-black text-[var(--card-text-muted)] uppercase tracking-widest block">أردية المصحف الورقية الخالصة</span>
+                                    <span className="text-[9px] font-black opacity-70 uppercase tracking-widest block">أردية المصحف الورقية الخالصة</span>
                                     <div className="grid grid-cols-2 gap-2">
                                         {[
                                             { id: 'ancient_parchment', name: 'عاج التراث', label: 'ورق دافئ', color: '#b8860b', bg: '#faf2db' },
@@ -636,26 +674,26 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                                 }}
                                                 className={`p-3 rounded-2xl border text-right transition-all flex flex-col justify-between h-[4.2rem] relative overflow-hidden ${
                                                     parchment === item.id 
-                                                    ? 'bg-[var(--card-bg)] border-[var(--card-border)]' 
-                                                    : 'bg-[var(--card-bg)] border-[var(--card-border)] opacity-55 hover:opacity-100'
+                                                    ? 'bg-amber-500/10 border-amber-500 shadow-sm' 
+                                                    : 'bg-black/5 dark:bg-white/5 border-transparent opacity-60 hover:opacity-100'
                                                 }`}
                                             >
                                                 <div className="flex justify-between items-center w-full">
-                                                    <span className="text-xs font-black text-[var(--card-text)] leading-none">{item.name}</span>
-                                                    <div className="w-4 h-4 rounded-full border border-[var(--card-border)]" style={{ backgroundColor: item.bg }} />
+                                                    <span className="text-xs font-black leading-none">{item.name}</span>
+                                                    <div className="w-4 h-4 rounded-full border border-black/10 dark:border-white/15" style={{ backgroundColor: item.bg }} />
                                                 </div>
-                                                <span className="text-[8px] text-[var(--card-text-muted)] leading-none pb-0.5">{item.label}</span>
+                                                <span className="text-[8px] opacity-70 leading-none pb-0.5">{item.label}</span>
                                             </button>
                                         ))}
                                     </div>
                                 </div>
 
                                 {/* 4. Auto scroll speed controllers */}
-                                <div className="p-4 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl space-y-3.5">
+                                <div className={`p-4 ${parchmentStyles.cardBg} border ${parchmentStyles.border} rounded-2xl space-y-3.5 transition-all duration-300`}>
                                     <div className="flex items-center justify-between text-right flex-row-reverse">
                                         <div className="flex flex-col">
-                                            <span className="text-xs font-black text-[var(--card-text)]">الانسياب التلقائي للآيات (Hands-free)</span>
-                                            <span className="text-[7.5px] text-[var(--card-text-muted)]">يبسط القراءة من مسافات دون لمس الشاشة</span>
+                                            <span className="text-xs font-black">الانسياب التلقائي للآيات (Hands-free)</span>
+                                            <span className="text-[7.5px] opacity-70">يبسط القراءة من مسافات دون لمس الشاشة</span>
                                         </div>
                                         <button
                                             onClick={() => {
@@ -663,7 +701,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                                 setAutoScrollActive(!autoScrollActive);
                                             }}
                                             className={`px-4 py-1 rounded-full text-[9px] font-black tracking-widest uppercase transition-colors ${
-                                                autoScrollActive ? 'bg-emerald-500 text-black' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border border-[var(--card-border)]'
+                                                autoScrollActive ? 'bg-emerald-500 text-black font-bold shadow-md' : `bg-black/5 dark:bg-white/5 border ${parchmentStyles.border} text-[var(--card-text-muted)]`
                                             }`}
                                         >
                                             {autoScrollActive ? 'مُشغّل' : 'مُعطّل'}
@@ -671,7 +709,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                     </div>
 
                                     {autoScrollActive && (
-                                        <div className="flex gap-2 bg-gray-50 dark:bg-zinc-900 p-1 rounded-xl">
+                                        <div className="flex gap-2 bg-black/5 dark:bg-black/20 p-1 rounded-xl">
                                             {[1, 2, 3].map(spd => (
                                                 <button
                                                     key={`as-spd-${spd}`}
@@ -681,8 +719,8 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                                     }}
                                                     className={`flex-1 py-1.5 rounded-lg text-[10px] font-mono transition-all ${
                                                         autoScrollSpeed === spd
-                                                        ? 'bg-amber-500 text-black font-black'
-                                                        : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'
+                                                        ? 'bg-amber-500 text-black font-black shadow-sm'
+                                                        : 'text-[var(--card-text-muted)] hover:text-white'
                                                     }`}
                                                 >
                                                     {spd}x (سرعة {spd === 1 ? 'تأنّي' : spd === 2 ? 'معدل' : 'حفز'})
@@ -693,11 +731,11 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                 </div>
 
                                 {/* 5. Quiet ambient audios sounds */}
-                                <div className="p-4 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl space-y-3">
+                                <div className={`p-4 ${parchmentStyles.cardBg} border ${parchmentStyles.border} rounded-2xl space-y-3 transition-all duration-300`}>
                                     <div className="flex items-center justify-between">
                                         <div className="flex flex-col text-right">
-                                            <span className="text-xs font-black text-[var(--card-text)]">النفحات الصوتية الحانية للتركيز</span>
-                                            <span className="text-[7.5px] text-[var(--card-text-muted)]">عزل الأذن عن مشتتات المنزل بأصوات الطبيعة الساكنة</span>
+                                            <span className="text-xs font-black">النفحات الصوتية الحانية للتركيز</span>
+                                            <span className="text-[7.5px] opacity-70">عزل الأذن عن مشتتات المنزل بأصوات الطبيعة الساكنة</span>
                                         </div>
                                     </div>
                                     
@@ -716,11 +754,37 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                                                 }}
                                                 className={`flex-1 min-w-[70px] py-2 rounded-xl text-[9px] font-black border transition-all ${
                                                     serenitySound === snd.id
-                                                    ? 'bg-amber-500/15 border-amber-400/30 text-amber-300'
-                                                    : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)]'
+                                                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-500'
+                                                    : 'bg-black/5 dark:bg-white/5 border-transparent text-[var(--card-text-muted)]'
                                                 }`}
                                             >
                                                 {snd.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* 6. Favorite Reciter selection */}
+                                <div className={`p-4 ${parchmentStyles.cardBg} border ${parchmentStyles.border} rounded-2xl space-y-3 transition-colors duration-300`}>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-xs font-black">القارئ المفضل لتلاوة الآيات</span>
+                                        <span className="text-[7.5px] opacity-70 mt-0.5">اختر الصوت الذي تخشع له عند سماع آية مفردة</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {RECITERS.map(reciter => (
+                                            <button
+                                                key={reciter.id}
+                                                onClick={() => {
+                                                    triggerHaptic();
+                                                    setSelectedReciter(reciter.id);
+                                                }}
+                                                className={`p-2.5 rounded-xl text-[9.5px] font-black border transition-all text-center ${
+                                                    selectedReciter === reciter.id
+                                                    ? 'bg-amber-500 text-black border-amber-500 shadow-sm font-bold'
+                                                    : 'bg-black/5 dark:bg-white/5 text-[var(--card-text-muted)] hover:text-white border-transparent'
+                                                }`}
+                                            >
+                                                {reciter.name}
                                             </button>
                                         ))}
                                     </div>
@@ -740,7 +804,7 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-gray-50 dark:bg-zinc-900 "
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
                             onClick={() => setSelectedAyah(null)}
                         />
                         <AyahActionPanel 
@@ -754,6 +818,18 @@ const MushafView: React.FC<MushafViewProps> = ({ initialPage, onClose, onPageCha
                     </div>
                 )}
             </AnimatePresence>
+
+            {/* Immersive Floating Exit Button - Always available but extremely subtle */}
+            <button
+                onClick={() => {
+                    triggerHaptic();
+                    onClose();
+                }}
+                className="fixed top-4 left-4 z-[180] w-9 h-9 rounded-full bg-black/10 dark:bg-white/10 backdrop-blur-md flex items-center justify-center text-[var(--card-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 hover:opacity-100 opacity-35 active:scale-95 transition-all duration-300 shadow-sm cursor-pointer"
+                title="خروج سريع من المصحف"
+            >
+                <X size={16} />
+            </button>
         </motion.div>
     );
 };

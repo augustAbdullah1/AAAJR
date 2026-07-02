@@ -1,5 +1,5 @@
 
-export type Tab = 'home' | 'quran' | 'duas' | 'tasbih' | 'settings' | 'audio' | 'about';
+export type Tab = 'home' | 'quran' | 'duas' | 'tasbih' | 'settings' | 'audio' | 'about' | 'widgets';
 
 export type Theme = 'light_matte' | 'dark_matte';
 
@@ -199,7 +199,7 @@ export interface Settings {
     // Advanced
     autoPlayAudio: boolean;
     highQualityAudio: boolean;
-    tasbihDesign: 'classic' | 'zen';
+    tasbihDesign: 'classic' | 'zen' | 'beads';
     isSeniorMode: boolean;
     reducedMotion?: boolean;
     showFpsCounter?: boolean;
@@ -238,6 +238,8 @@ export interface Settings {
     showQuickThemes: boolean;
     prayerWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy' | 'liquid_glass';
     ramadanWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy';
+    hadithWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
+    sectionsWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
     samsungNowBarEnabled?: boolean;
     nowBarDesignStyle?: 'golden_glow' | 'emerald_luxury' | 'deep_mystic' | 'glass_transparent';
     notificationDesignStyle?: 'elegant_compact' | 'vibrant_expanded' | 'aurora_glow' | 'classic_card';
@@ -296,7 +298,7 @@ export interface Hadith {
 export type WidgetType = 'prayer' | 'quran' | 'counter' | 'date' | 'asma' | 'hadith' | 'mood' | 'dua' | 'actions' | 'stats';
 
 // 6 Design Styles
-export type WidgetStyle = 'glass' | 'midnight' | 'sunset' | 'minimalist' | 'neon' | 'bordered';
+export type WidgetStyle = 'glass' | 'midnight' | 'sunset' | 'minimalist' | 'neon' | 'bordered' | 'siri' | 'monochrome';
 
 // 7 Sizes (Grid based: columns x rows)
 // Base grid is 4 columns wide on mobile.

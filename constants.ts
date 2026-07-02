@@ -328,6 +328,8 @@ export const DEFAULT_SETTINGS: Settings = {
     widgetHoverEffect: 'lift',
     showQuickThemes: true,
     prayerWidgetShape: 'liquid_glass',
+    hadithWidgetShape: 'liquid_glass',
+    sectionsWidgetShape: 'liquid_glass',
     samsungNowBarEnabled: false,
     nowBarDesignStyle: 'emerald_luxury',
     notificationDesignStyle: 'aurora_glow',

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Clock, Info, ChevronLeft, ChevronRight, Trash2, AlertTriangle, Eye, 
-    Palette, Vibrate, Volume2, Globe, Type, Smartphone, Check, Settings2, Zap, Monitor, Sparkles, Activity
+    Palette, Vibrate, Volume2, Globe, Type, Smartphone, Check, Settings2, Zap, Monitor, Sparkles, Activity, LayoutGrid
 } from 'lucide-react';
 import type { Settings, Profile } from '../../types';
 import { logActivity } from '../../services/activityService';
@@ -16,8 +16,8 @@ interface SettingsTabProps {
     profile: Profile;
     setProfile: React.Dispatch<React.SetStateAction<Profile>>;
     onOpenAbout?: () => void;
+    onOpenWidgets?: () => void;
     onOpenHiddenLab?: () => void;
-    onOpenThemes?: () => void;
 }
 
 // Reusable Glass Section Component
@@ -84,7 +84,7 @@ const GlassSwitch = ({ checked, onChange }: { checked: boolean, onChange: (v: bo
     </div>
 );
 
-const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings, profile, setProfile, onOpenAbout, onOpenThemes, onOpenHiddenLab }) => {
+const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings, profile, setProfile, onOpenAbout, onOpenWidgets, onOpenHiddenLab }) => {
     const t = useTranslation();
     const isEnglish = settings.language === 'en';
     const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -224,17 +224,6 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
                             </div>
                         }
                     />
-
-                    {onOpenThemes && (
-                        <GlassRow 
-                            icon={Palette} 
-                            title={isEnglish ? 'Theme Studio' : 'ستوديو المظهر'} 
-                            subtitle={isEnglish ? 'Customize visual themes and colors' : 'تخصيص الألوان والسمات البصرية'}
-                            onClick={onOpenThemes}
-                            isEnglish={isEnglish}
-                            action={isEnglish ? <ChevronRight size={16} className="text-[var(--card-text-muted)]" /> : <ChevronLeft size={16} className="text-[var(--card-text-muted)]" />}
-                        />
-                    )}
 
                     <GlassRow 
                         icon={Type} 
@@ -614,6 +603,17 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
 
                 {/* Data & Privacy */}
                 <GlassSection title={isEnglish ? 'About App & Data' : 'حول التطبيق والبيانات'} icon={Info} isEnglish={isEnglish}>
+                    {onOpenWidgets && (
+                        <GlassRow 
+                            icon={LayoutGrid} 
+                            title={isEnglish ? 'Widgets Gallery' : 'معرض الودجت'} 
+                            subtitle={isEnglish ? 'Add widgets to your device home screen' : 'إضافة ودجت لشاشة هاتفك الرئيسية'}
+                            onClick={onOpenWidgets}
+                            isEnglish={isEnglish}
+                            action={isEnglish ? <ChevronRight size={16} className="text-[var(--card-text-muted)]" /> : <ChevronLeft size={16} className="text-[var(--card-text-muted)]" />}
+                        />
+                    )}
+
                     {onOpenAbout && (
                         <GlassRow 
                             icon={Info} 
