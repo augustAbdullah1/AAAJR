@@ -359,156 +359,60 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
         if (navigator.vibrate) navigator.vibrate(20);
     };
 
-    // Senior Mode layout
-    if (settings.isSeniorMode) {
-        if (selectedCategory) {
-            const completedDuasCount = selectedCategory.duas.filter(dua => {
-                const limit = dua.repeat || 1;
-                return (duaClickCounts[dua.ID] || 0) >= limit;
-            }).length;
-
-            return (
-                <div className="flex flex-col h-full overflow-y-auto custom-scroll  pb-44 select-none bg-transparent">
-                    <header className="relative z-10 bg-[#0a0a0c]/98  border-b border-[var(--card-border)] p-5 flex items-center justify-between shadow-2xl">
-                        <button 
-                            onClick={handleBackToCategories}
-                            className="px-5 py-3 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl hover:bg-gray-50 dark:hover:bg-zinc-800 text-[var(--card-text)] border border-[var(--card-border)] rounded-2xl font-black text-sm active:scale-95 transition-all text-right"
-                        >
-                            رجوع للأقسام
-                        </button>
-                        <div className="flex flex-col items-center">
-                            <h1 className="text-2xl font-black font-amiri text-[var(--card-text)] leading-tight">{selectedCategory.TITLE}</h1>
-                            <span className="text-xs text-amber-500 font-bold mt-1">
-                                أتممت {formatNumber(completedDuasCount)} من {formatNumber(selectedCategory.duas.length)}
-                            </span>
-                        </div>
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(20);
-                                setIsStackView(true);
-                                setIsTabBarVisible(false);
-                            }}
-                            className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-[var(--card-text)] px-5 py-3 rounded-2xl font-black text-sm shadow-lg shadow-emerald-500/20 active:scale-95 transition-all"
-                        >
-                            تلاوة متتابعة 📖
-                        </button>
-                    </header>
-
-                    <div className="w-full bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl h-2 sticky top-[73px] z-40">
-                        <div 
-                            className="bg-[var(--theme-accent)] h-full transition-all duration-500"
-                            style={{ width: `${(completedDuasCount / selectedCategory.duas.length) * 100}%` }}
-                        />
-                    </div>
-
-                    <div className="p-5 space-y-6">
-                        {selectedCategory.duas.map((dua, i) => {
-                            const currentCount = duaClickCounts[dua.ID] || 0;
-                            const maxRepeat = dua.repeat || 1;
-                            const isDone = currentCount >= maxRepeat;
-
-                            return (
-                                <div 
-                                    key={dua.ID} 
-                                    className={`relative border-2 rounded-3xl p-8 text-center space-y-6 transition-all shadow-xl overflow-hidden ${
-                                        isDone 
-                                        ? 'bg-emerald-950/20 border-emerald-500/30' 
-                                        : 'bg-[#0f0f12] border-[var(--card-border)]'
-                                    }`}
-                                >
-                                    <div className="text-3xl font-black font-amiri leading-normal text-[var(--card-text)]">
-                                        {dua.ARABIC_TEXT}
-                                    </div>
-                                    
-                                    <div className="flex flex-col items-center gap-3 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] p-4 rounded-3xl">
-                                        <div className="flex justify-between items-center w-full px-2 text-right">
-                                            <span className="text-xs font-black text-[var(--card-text-muted)]">العدد المطلوب تكراره</span>
-                                            <span className="text-xl font-bold font-mono text-[var(--theme-accent)]">
-                                                {formatNumber(currentCount)} / {formatNumber(maxRepeat)}
-                                            </span>
-                                        </div>
-                                        
-                                        <button
-                                            onClick={() => {
-                                                if (isDone) return;
-                                                const next = currentCount + 1;
-                                                setDuaClickCounts(prev => ({ ...prev, [dua.ID]: next }));
-                                                
-                                                if (next >= maxRepeat) {
-                                                    if ('vibrate' in navigator) navigator.vibrate([40, 30, 100]);
-                                                    confetti({ particleCount: 30, spread: 40, origin: { y: 0.8 } });
-                                                } else {
-                                                    if ('vibrate' in navigator) navigator.vibrate(25);
-                                                }
-                                            }}
-                                            disabled={isDone}
-                                            className={`w-full py-5 rounded-2xl flex items-center justify-center gap-3 transition-all ${
-                                                isDone 
-                                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                                                : 'bg-[var(--theme-accent)] text-black font-black text-xl shadow-lg hover:bg-amber-400'
-                                            }`}
-                                        >
-                                            <span className="font-amiri font-black text-lg">
-                                                {isDone ? 'أتممت قراءة الذكر✓' : 'اضغط هنا لمتابعة الذكر'}
-                                            </span>
-                                        </button>
-                                        
-                                        {currentCount > 0 && (
-                                            <button 
-                                                onClick={() => setDuaClickCounts(prev => ({ ...prev, [dua.ID]: 0 }))}
-                                                className="mt-2 text-rose-400 text-lg flex items-center gap-1 opacity-85"
-                                            >
-                                                <RotateCcw size={16} /> تصفير العداد
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            );
-        }
-
-        return (
-            <div className="flex flex-col h-full overflow-y-auto custom-scroll  pb-44 select-none bg-transparent">
-                {/* Unified Minimal Header */}
-                <UnifiedHeader title="الأذكار والأوراد" subtitle="طمأنينة القلب" icon={<Heart className="w-5 h-5 animate-pulse" />} color="var(--theme-accent)" />
-
-                <div className="grid grid-cols-1 gap-4 max-w-md mx-auto">
-                    {DUAS_DATA.map((cat) => {
-                        const style = CATEGORY_STYLES[cat.ID] || CATEGORY_STYLES[1];
-                        const Icon = style.icon;
-                        return (
-                            <button 
-                                key={cat.ID}
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(20);
-                                    setSelectedCategory(cat);
-                                }}
-                                className="w-full p-6 bg-gradient-to-br from-[#121215] to-[#09090b] border-2 border-[var(--card-border)] rounded-3xl flex items-center justify-between shadow-xl text-right"
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-xl bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] flex items-center justify-center">
-                                        <Icon className="w-6 h-6 text-[var(--theme-accent)]" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <h3 className="text-2xl font-black font-amiri text-[var(--card-text)] mb-1">{cat.TITLE}</h3>
-                                        <span className="text-xs font-bold text-[var(--card-text-muted)]">تحتوي على {formatNumber(cat.duas.length)} أذكار</span>
-                                    </div>
-                                </div>
-                                <ChevronLeft className="w-6 h-6 text-[var(--card-text-muted)]" />
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-        );
-    }
-
     // Normal Deluxe Imperial Layout
     return (
         <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent relative overflow-hidden rtl text-[var(--card-text)] font-sans">
+            {/* Supreme Celestial Starry Background & Deep Glow Orbs - Enhanced for Max Immersion */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-transparent">
+                {/* Dynamic Parallax Glow Orbs */}
+                <motion.div 
+                    animate={{ x: [-20, 20, -20], y: [-20, 20, -20] }} 
+                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                    className="absolute top-[-10%] right-[-20%] w-[120%] aspect-square max-w-[800px] rounded-full bg-gradient-to-br from-amber-500/10 via-emerald-600/[0.04] to-transparent blur-[120px]" 
+                />
+                <motion.div 
+                    animate={{ scale: [1, 1.05, 1], rotate: [0, 5, -5, 0] }}
+                    transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute top-[30%] left-[-30%] w-[100%] aspect-square max-w-[600px] rounded-full bg-gradient-to-tr from-emerald-500/5 via-sky-600/[0.03] to-transparent blur-[100px]" 
+                />
+                <motion.div 
+                    animate={{ x: [20, -20, 20], y: [20, -20, 20] }} 
+                    transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+                    className="absolute bottom-[10%] right-[-20%] w-[90%] aspect-square max-w-[500px] rounded-full bg-gradient-to-tr from-indigo-500/5 via-purple-500/[0.02] to-transparent blur-[90px]" 
+                />
+
+                {/* Highly Elegant vector Islamic Geometric Mesh Overlay with dynamic opacity */}
+                <motion.div 
+                    animate={{ opacity: [0.03, 0.05, 0.03] }}
+                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-0" 
+                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l30 30-30 30L0 30z' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E")`, backgroundSize: '40px 40px' }} 
+                />
+                
+                {/* Floating Stardust particles */}
+                {Array.from({ length: 12 }).map((_, i) => (
+                    <motion.span 
+                        key={i}
+                        animate={{ 
+                            y: [0, -60, 0], 
+                            x: [0, (i % 2 === 0 ? 15 : -15), 0],
+                            opacity: [0, 0.6, 0] 
+                        }}
+                        transition={{ 
+                            duration: 6 + (i % 4) * 2, 
+                            repeat: Infinity, 
+                            delay: i * 0.5,
+                            ease: "easeInOut" 
+                        }}
+                        className="absolute w-1 h-1 bg-white rounded-full"
+                        style={{ 
+                            top: `${15 + (i * 7)}%`, 
+                            left: `${10 + (i * 8)}%`,
+                        }}
+                    />
+                ))}
+            </div>
+
             {shareTarget && (
                 <div className="fixed left-[-2000px] top-[-2000px] opacity-0 pointer-events-none">
                     <DuaCardImage id="dua-share-card" text={shareTarget.text} category={shareTarget.category} />
@@ -721,10 +625,25 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
                                 <motion.div 
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    className="mb-10 relative overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] p-8 text-center"
+                                    className="mb-10 relative overflow-hidden rounded-[2.5rem] border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] p-8 text-center group hover:border-white/40 transition-all duration-300"
                                 >
-                                    <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-[var(--theme-accent)]/10 to-transparent pointer-events-none" />
-                                    <h3 className="text-2xl md:text-3xl font-black font-amiri leading-relaxed mb-6 px-3 text-[var(--card-text)]">
+                                    {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                                    <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none z-10" />
+                                    <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] z-10" />
+
+                                    {!settings.reducedMotion && (
+                                        <motion.div
+                                            animate={{
+                                                x: [-15, 15, -15],
+                                                y: [-10, 10, -10],
+                                                scale: [0.95, 1.05, 0.95],
+                                            }}
+                                            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+                                            className="absolute -right-16 -top-16 w-44 h-44 bg-gradient-to-br from-amber-500/10 via-orange-400/5 to-yellow-500/10 blur-2xl pointer-events-none z-0"
+                                        />
+                                    )}
+
+                                    <h3 className="text-2xl md:text-3xl font-black font-amiri leading-relaxed mb-6 px-3 text-[var(--card-text)] relative z-10">
                                         "{featuredDua.ARABIC_TEXT}"
                                     </h3>
                                     <div className="flex justify-between items-center w-full px-2 relative z-10">
@@ -732,15 +651,15 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
                                         <div className="flex items-center gap-2">
                                             <button 
                                                 onClick={() => handlePlayAudio(featuredDua.ARABIC_TEXT, featuredDua.ID)}
-                                                className="w-8 h-8 rounded-lg bg-[var(--theme-primary)] flex items-center justify-center text-[var(--card-text-muted)] hover:text-[var(--theme-accent)] cursor-pointer transition-colors shadow-sm"
+                                                className="w-9 h-9 rounded-xl bg-white/10 dark:bg-black/30 border border-white/20 dark:border-white/5 flex items-center justify-center text-[var(--card-text-muted)] hover:text-[var(--theme-accent)] cursor-pointer transition-all shadow-sm"
                                             >
-                                                {isPlaying === featuredDua.ID ? <Pause size={12} className="animate-pulse" /> : <Play size={12} />}
+                                                {isPlaying === featuredDua.ID ? <Pause size={14} className="animate-pulse" /> : <Play size={14} />}
                                             </button>
                                             <button 
                                                 onClick={() => handleShareImage(featuredDua.ARABIC_TEXT, featuredDua.categoryName)}
-                                                className="w-8 h-8 rounded-lg bg-[var(--theme-primary)] flex items-center justify-center text-[var(--card-text-muted)] hover:text-[var(--theme-accent)] cursor-pointer transition-colors shadow-sm"
+                                                className="w-9 h-9 rounded-xl bg-white/10 dark:bg-black/30 border border-white/20 dark:border-white/5 flex items-center justify-center text-[var(--card-text-muted)] hover:text-[var(--theme-accent)] cursor-pointer transition-all shadow-sm"
                                             >
-                                                <Share2 size={12} />
+                                                <Share2 size={14} />
                                             </button>
                                         </div>
                                     </div>
@@ -750,15 +669,18 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
                             {/* Personal Journal Tab Content (New fully customized feature!) */}
                             {activeFilter === 'journal' ? (
                                 <div className="space-y-6 pb-20">
-                                    <div className="flex justify-between items-center bg-[var(--card-bg)] p-5 rounded-3xl border border-[var(--card-border)] shadow-sm relative overflow-hidden">
-                                        <div className="absolute -left-10 -top-10 w-32 h-32 bg-[var(--theme-accent)]/10 rounded-full blur-[40px] pointer-events-none" />
+                                    <div className="flex justify-between items-center border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.3)] p-6 rounded-[2rem] relative overflow-hidden">
+                                        <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none z-10" />
+                                        <div className="absolute inset-2 border-t border-l border-white/20 rounded-[1.8rem] opacity-40 pointer-events-none blur-[1px] z-10" />
+                                        <div className="absolute -left-10 -top-10 w-32 h-32 bg-[var(--theme-accent)]/15 rounded-full blur-[30px] pointer-events-none" />
+                                        
                                         <div className="text-right relative z-10">
-                                            <h3 className="text-base font-black font-amiri text-[var(--card-text)]">مذكرتي ومناجاتي الخاصة</h3>
-                                            <p className="text-[9px] text-[var(--card-text-muted)] font-semibold font-sans mt-0.5">صندوق سري لكتابة دعواتك وأمنياتك الخاصة بمظهر إلهامي</p>
+                                            <h3 className="text-lg font-black font-amiri text-[var(--card-text)]">مذكرتي ومناجاتي الخاصة</h3>
+                                            <p className="text-[10px] text-[var(--card-text-muted)] font-bold font-sans mt-0.5">صندوق سري لكتابة دعواتك وأمنياتك الخاصة بمظهر إلهامي</p>
                                         </div>
                                         <button 
                                             onClick={() => setIsJournalFormOpen(!isJournalFormOpen)}
-                                            className="p-3 bg-[var(--theme-accent)] text-black rounded-2xl font-black text-xs flex items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer relative z-10"
+                                            className="p-3 bg-[var(--theme-accent)] text-black rounded-2xl font-black text-xs flex items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer relative z-10 shadow-md shadow-[var(--theme-accent)]/15"
                                         >
                                             <Plus size={14} strokeWidth={3} />
                                             <span className="font-sans">إضافة دعاء</span>
@@ -772,39 +694,40 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
                                                 animate={{ height: 'auto', opacity: 1 }}
                                                 exit={{ height: 0, opacity: 0 }}
                                                 onSubmit={handleAddJournalDua}
-                                                className="bg-gray-50/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] rounded-3xl p-6 space-y-4 overflow-hidden"
+                                                className="border border-white/30 dark:border-white/[0.08] bg-white/15 dark:bg-black/30 backdrop-blur-[35px] rounded-[2rem] p-6 space-y-4 overflow-hidden relative"
                                             >
-                                                <div className="space-y-1">
+                                                <div className="absolute top-1 left-6 right-6 h-[20%] bg-gradient-to-b from-white/10 to-transparent rounded-full opacity-30 pointer-events-none z-10" />
+                                                <div className="space-y-1.5 relative z-10">
                                                     <label className="text-[10px] font-black text-[var(--theme-accent)] tracking-wider uppercase block font-sans">عنوان الدعاء ( مثلاً: دعاء لوالديّ )</label>
                                                     <input 
                                                         type="text"
                                                         value={journalTitleInput}
                                                         onChange={e => setJournalTitleInput(e.target.value)}
                                                         placeholder="اكتب العنوان هنا..."
-                                                        className="w-full h-11 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] rounded-xl px-4 text-xs font-bold font-sans text-[var(--card-text)] focus:border-[var(--theme-accent)]/50 focus:outline-none text-right"
+                                                        className="w-full h-11 bg-white/5 dark:bg-black/35 border border-white/10 dark:border-white/5 rounded-2xl px-4 text-xs font-bold font-sans text-[var(--card-text)] focus:border-[var(--theme-accent)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/5 text-right"
                                                     />
                                                 </div>
-                                                <div className="space-y-1">
+                                                <div className="space-y-1.5 relative z-10">
                                                     <label className="text-[10px] font-black text-[var(--theme-accent)] tracking-wider uppercase block font-sans">صيغة المناجاة والدعاء</label>
                                                     <textarea 
                                                         rows={4}
                                                         value={journalTextInput}
                                                         onChange={e => setJournalTextInput(e.target.value)}
                                                         placeholder="اكتب دعاءك الخاص الكامن في صدرك..."
-                                                        className="w-full bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl border border-[var(--card-border)] rounded-xl p-4 text-sm font-bold font-sans text-[var(--card-text)] focus:border-[var(--theme-accent)]/50 focus:outline-none text-right placeholder:text-[var(--card-text-muted)] leading-relaxed"
+                                                        className="w-full bg-white/5 dark:bg-black/35 border border-white/10 dark:border-white/5 rounded-2xl p-4 text-sm font-bold font-sans text-[var(--card-text)] focus:border-[var(--theme-accent)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/5 text-right placeholder:text-[var(--card-text-muted)] leading-relaxed"
                                                     />
                                                 </div>
-                                                <div className="flex gap-2">
+                                                <div className="flex gap-2 relative z-10 pt-2">
                                                     <button 
                                                         type="submit"
-                                                        className="flex-1 py-3 bg-[var(--theme-accent)] text-black font-black text-xs font-sans rounded-xl text-center cursor-pointer"
+                                                        className="flex-1 py-3 bg-[var(--theme-accent)] text-black font-black text-xs font-sans rounded-2xl text-center cursor-pointer shadow-md shadow-[var(--theme-accent)]/10"
                                                     >
                                                         حفظ الدعاء بالخزانة الروحية
                                                     </button>
                                                     <button 
                                                         type="button"
                                                         onClick={() => setIsJournalFormOpen(false)}
-                                                        className="px-5 py-3 bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl hover:bg-gray-50 dark:hover:bg-zinc-800 text-[var(--card-text)] rounded-xl text-xs font-bold font-sans"
+                                                        className="px-5 py-3 bg-white/10 dark:bg-black/20 border border-white/15 dark:border-white/5 hover:bg-white/20 text-[var(--card-text)] rounded-2xl text-xs font-bold font-sans transition-all"
                                                     >
                                                         إلغاء
                                                     </button>
@@ -815,7 +738,7 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
 
                                     <div className="space-y-4">
                                         {personalDuas.length === 0 ? (
-                                            <div className="text-center py-16 bg-[var(--card-bg)]/50 p-8 rounded-3xl border border-[var(--card-border)]">
+                                            <div className="text-center py-16 border border-white/20 dark:border-white/[0.05] bg-white/5 dark:bg-black/10 backdrop-blur-xl p-8 rounded-[2rem]">
                                                 <Sparkle className="w-10 h-10 text-[var(--theme-accent)]/20 mx-auto mb-3 animate-pulse" />
                                                 <h3 className="text-lg font-black text-[var(--card-text-muted)] mb-1 font-amiri">صندوق المناجاة خالٍ حالياً</h3>
                                                 <p className="text-[9px] text-[var(--card-text-muted)] uppercase tracking-wider font-sans">اكتب دعاءً أو نية رواد صدرك لتبقى بالقرب منك دوماً</p>
@@ -824,20 +747,23 @@ const DuaTab: React.FC<DuaTabProps> = ({ setIsTabBarVisible, targetCategory, onC
                                             personalDuas.map(pd => (
                                                 <div 
                                                     key={pd.id}
-                                                    className="p-6 bg-gradient-to-b from-[#111317] to-[#080a0d] border border-[var(--card-border)] rounded-3xl relative overflow-hidden"
+                                                    className="p-6 border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.3)] rounded-[2rem] relative overflow-hidden"
                                                 >
-                                                    <div className="flex justify-between items-center mb-4 pb-2 border-b border-[var(--card-border)]">
+                                                    <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/15 to-transparent rounded-full opacity-40 pointer-events-none -z-10 blur-[1px]" />
+                                                    <div className="absolute inset-2 border-t border-l border-white/15 rounded-[1.8rem] opacity-35 pointer-events-none blur-[0.5px] -z-10" />
+
+                                                    <div className="flex justify-between items-center mb-4 pb-2 border-b border-white/10 dark:border-white/5">
                                                         <span className="text-[10px] font-black text-[var(--theme-accent)] font-sans">{pd.title}</span>
                                                         <div className="flex items-center gap-1.5">
                                                             <button 
                                                                 onClick={() => handlePlayPersonalDua(pd.text, pd.id)}
-                                                                className={`w-8 h-8 rounded-xl bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl flex items-center justify-center transition-colors cursor-pointer ${isPlayPersonal === pd.id ? 'text-[var(--theme-accent)]' : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'}`}
+                                                                className={`w-8 h-8 rounded-xl bg-white/10 dark:bg-black/30 border border-white/15 dark:border-white/5 flex items-center justify-center transition-colors cursor-pointer ${isPlayPersonal === pd.id ? 'text-[var(--theme-accent)]' : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'}`}
                                                             >
                                                                 {isPlayPersonal === pd.id ? <Pause size={12} className="animate-pulse" /> : <Play size={12} />}
                                                             </button>
                                                             <button 
                                                                 onClick={() => handleDeleteJournalDua(pd.id)}
-                                                                className="w-8 h-8 rounded-xl bg-white/80 dark:bg-zinc-800/80 backdrop-blur-xl flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
+                                                                className="w-8 h-8 rounded-xl bg-white/10 dark:bg-black/30 border border-white/15 dark:border-white/5 flex items-center justify-center text-rose-500 hover:bg-rose-500/10 hover:border-rose-500/20 transition-all cursor-pointer"
                                                             >
                                                                 <Trash2 size={12} />
                                                             </button>

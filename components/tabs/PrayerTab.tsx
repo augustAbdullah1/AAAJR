@@ -279,40 +279,49 @@ const PrayerTab: React.FC<PrayerTabProps> = ({ settings, setSettings, profile, s
             const lat = parseFloat(cachedLat);
             const lon = parseFloat(cachedLon);
             loadWithCoords(lat, lon, true, cachedLocName || undefined);
+        } else {
+            // Instant render fallback
+            loadWithCoords(24.7136, 46.6753, true, 'الرياض، السعودية');
         }
 
-        navigator.geolocation.getCurrentPosition(
-            async (position) => {
-                if (!active) return;
-                const { latitude, longitude } = position.coords;
-                
-                localStorage.setItem('cached_latitude', latitude.toString());
-                localStorage.setItem('cached_longitude', longitude.toString());
+        // Delay background geolocation update to keep loading fast and smooth
+        const geoTimeout = setTimeout(() => {
+            if (!active) return;
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        if (!active) return;
+                        const { latitude, longitude } = position.coords;
+                        
+                        localStorage.setItem('cached_latitude', latitude.toString());
+                        localStorage.setItem('cached_longitude', longitude.toString());
 
-                const hasSignificantChange = !cachedLat || !cachedLon || 
-                    Math.abs(parseFloat(cachedLat) - latitude) > 0.05 || 
-                    Math.abs(parseFloat(cachedLon) - longitude) > 0.05;
+                        const hasSignificantChange = !cachedLat || !cachedLon || 
+                            Math.abs(parseFloat(cachedLat) - latitude) > 0.05 || 
+                            Math.abs(parseFloat(cachedLon) - longitude) > 0.05;
 
-                if (hasSignificantChange) {
-                    loadWithCoords(latitude, longitude, false);
-                } else {
-                    setIsLoading(false);
-                }
-            },
-            () => {
-                if (!active) return;
-                if (!cachedLat || !cachedLon) {
-                    setError('يرجى تفعيل خدمة الموقع لعرض مواقيت الصلاة.');
-                    loadWithCoords(24.7136, 46.6753, false, 'الرياض، السعودية');
-                } else {
-                    setIsLoading(false);
-                }
-            },
-            { enableHighAccuracy: false, timeout: 5000, maximumAge: 3600000 }
-        );
+                        if (hasSignificantChange) {
+                            loadWithCoords(latitude, longitude, false);
+                        } else {
+                            setIsLoading(false);
+                        }
+                    },
+                    () => {
+                        if (!active) return;
+                        if (!cachedLat || !cachedLon) {
+                            setError('يرجى تفعيل خدمة الموقع لعرض مواقيت صلاتك بدقة.');
+                        } else {
+                            setIsLoading(false);
+                        }
+                    },
+                    { enableHighAccuracy: false, timeout: 6000, maximumAge: 3600000 }
+                );
+            }
+        }, 3000); // 3 seconds delay for background update
 
         return () => {
             active = false;
+            clearTimeout(geoTimeout);
         };
     }, [settings.prayerMethod]);
 
@@ -380,36 +389,6 @@ const PrayerTab: React.FC<PrayerTabProps> = ({ settings, setSettings, profile, s
             detail: `${newState ? 'تفعيل' : 'إلغاء'} تنبيه صلاة ${name}`
         });
     };
-
-    if (settings.isSeniorMode) {
-        return (
-            <div className="flex flex-col h-full overflow-y-auto custom-scroll  pb-48 bg-transparent">
-                
-
-                <div className="space-y-4">
-                    {prayerSchedule.map((prayer) => {
-                        const isCurrent = prayer.key === currentPrayer?.key;
-                        return (
-                            <div key={prayer.key} className={`p-6 rounded-3xl flex items-center justify-between border-2 shadow-lg transition-all ${isCurrent ? 'bg-indigo-500/10 border-indigo-500/30' : 'bg-[var(--card-bg)] border-[var(--card-border)]'}`}>
-                                <div className="flex items-center gap-6">
-                                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${isCurrent ? 'bg-indigo-500 text-[var(--card-text)] border-indigo-400' : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)]'}`}>
-                                        {React.cloneElement(prayer.icon as React.ReactElement, { size: 28 } as any)}
-                                    </div>
-                                    <div className="flex flex-col leading-tight">
-                                        <h3 className="text-2xl font-black font-amiri text-[var(--card-text)]">{prayer.name}</h3>
-                                        {isCurrent && <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mt-0.5">موعد الصلاة الآن</span>}
-                                    </div>
-                                </div>
-                                <div className={`text-3xl font-black font-mono tracking-tighter ${isCurrent ? 'text-indigo-400' : 'text-[var(--card-text-muted)]'}`} dir="ltr">
-                                    {formatTime(prayer.time)}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="flex flex-col h-full overflow-y-auto custom-scroll relative overflow-hidden bg-transparent text-[var(--card-text)]">
@@ -539,7 +518,7 @@ const PrayerTab: React.FC<PrayerTabProps> = ({ settings, setSettings, profile, s
                                     <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] -z-10" />
                                     
                                     {/* Floating Fluid Liquid Blob behind inside the card */}
-                                    {!settings.isSeniorMode && !settings.reducedMotion && (
+                                    {!settings.reducedMotion && (
                                         <motion.div
                                             animate={{
                                                 x: [-15, 15, -15],
@@ -604,12 +583,10 @@ const PrayerTab: React.FC<PrayerTabProps> = ({ settings, setSettings, profile, s
                                         }`}
                                     >
                                         {/* Specular reflections for each glass prayer item */}
-                                        {!settings.isSeniorMode && (
-                                            <>
-                                                <div className="absolute top-0.5 left-4 right-4 h-[25%] bg-gradient-to-b from-white/15 to-transparent rounded-full opacity-50 pointer-events-none blur-[1px]" />
-                                                <div className="absolute inset-1 border-t border-l border-white/15 rounded-[1.8rem] opacity-30 pointer-events-none blur-[0.5px]" />
-                                            </>
-                                        )}
+                                        <>
+                                            <div className="absolute top-0.5 left-4 right-4 h-[25%] bg-gradient-to-b from-white/15 to-transparent rounded-full opacity-50 pointer-events-none blur-[1px]" />
+                                            <div className="absolute inset-1 border-t border-l border-white/15 rounded-[1.8rem] opacity-30 pointer-events-none blur-[0.5px]" />
+                                        </>
                                         <div className="flex items-center gap-4">
                                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center scale-90 ${isCurrent ? 'bg-[var(--theme-accent)] text-black' : 'bg-[var(--card-text-muted)]/5 text-[var(--card-text-muted)]'}`}>
                                                 {React.cloneElement(prayer.icon as React.ReactElement, { className: 'w-5 h-5' } as any)}

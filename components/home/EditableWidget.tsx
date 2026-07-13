@@ -219,10 +219,10 @@ export const EditableWidget: React.FC<Props> = ({ id, isEditing, settings, setSe
                             }}
                         >
                             {itemConfig.backgroundType === 'color' && (
-                                <div className="absolute inset-0" style={{ backgroundColor: itemConfig.backgroundColor || 'rgba(0,0,0,0.5)', opacity: itemConfig.customOpacity !== undefined ? itemConfig.customOpacity : 0.8, backdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)`, WebkitBackdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)` }} />
+                                <div key="bg-color" className="absolute inset-0" style={{ background: itemConfig.backgroundColor || 'rgba(0,0,0,0.5)', opacity: itemConfig.customOpacity !== undefined ? itemConfig.customOpacity : 0.8, backdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)`, WebkitBackdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)` }} />
                             )}
                             {itemConfig.backgroundType === 'gradient' && (
-                                <div className="absolute inset-0" style={{ background: itemConfig.backgroundColor || 'linear-gradient(to right, #000, #111)', opacity: itemConfig.customOpacity !== undefined ? itemConfig.customOpacity : 0.8, backdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)`, WebkitBackdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)` }} />
+                                <div key="bg-gradient" className="absolute inset-0" style={{ background: itemConfig.backgroundColor || 'linear-gradient(to right, #000, #111)', opacity: itemConfig.customOpacity !== undefined ? itemConfig.customOpacity : 0.8, backdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)`, WebkitBackdropFilter: `blur(${itemConfig.customBlur ?? settings.widgetGlassBlur ?? 64}px)` }} />
                             )}
                             {itemConfig.backgroundType === 'transparent' && (
                                 <div className="absolute inset-0 bg-transparent" />

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import { UnifiedHeader } from '../ui/UnifiedHeader';
-import { RotateCcw, Vibrate, Volume2, Plus, Target, History, Sparkles, Eye, EyeOff, LayoutGrid, X, Search } from 'lucide-react';
+import { RotateCcw, Vibrate, Volume2, Plus, Target, History, Sparkles, Eye, EyeOff, LayoutGrid, X, Search, Settings as SettingsIcon } from 'lucide-react';
 import { useTranslation, toArabicNumerals, useNumberFormatter } from '../../translations';
 import { INITIAL_DHIKR_LIST } from '../../constants';
 import type { Dhikr, Settings, Profile } from '../../types';
@@ -235,236 +235,6 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
         return completionSessions[key] || 0;
     }, [completionSessions, selectedDhikrId]);
 
-    if (settings.isSeniorMode) {
-        return (
-            <div className="w-full h-full bg-[#080808] text-[var(--card-text-muted)] flex flex-col overflow-hidden text-right rtl select-none">
-                {/* Header with Exit Button */}
-                <div className="p-5 flex justify-between items-center bg-[#0e0e0e] border-b border-[var(--card-border)] shadow-md">
-                    <div className="flex gap-2">
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(20);
-                                setSettings(s => ({ ...s, isSeniorMode: false }));
-                            }}
-                            className="px-4 py-3 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 rounded-2xl font-black text-sm border border-rose-500/20 shadow-sm transition-all"
-                        >
-                            خروج
-                        </button>
-                        <button 
-                            onClick={() => {
-                                if ('vibrate' in navigator) navigator.vibrate(20);
-                                setIsControlsOpen(true);
-                            }}
-                            className="w-12 h-12 rounded-2xl bg-[var(--theme-accent)] text-black border border-[var(--card-border)] flex items-center justify-center font-bold"
-                        >
-                            <Plus size={20} strokeWidth={3} />
-                        </button>
-                    </div>
-                    <div className="flex flex-col items-end gap-0.5">
-                        <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">تسهيل العبادة الذكي</span>
-                        <h2 className="text-xl font-black font-amiri text-[var(--card-text)]">السبحة الميسّرة</h2>
-                    </div>
-                </div>
-
-                <div className="p-5 pb-48">
-                    <div className="max-w-md mx-auto space-y-6">
-                        {/* Current Dhikr Card - Premium */}
-                        <div className="bg-gradient-to-br from-[#111] to-[#0a0a0a] p-8 rounded-3xl border-2 border-[var(--card-border)] shadow-2xl relative overflow-hidden text-center">
-                            <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
-                                <Target size={50} />
-                            </div>
-                            <span className="text-xs font-black text-amber-400 block mb-2 uppercase tracking-[0.2em]">الذكر الذي تردده الآن</span>
-                            <h1 className="text-4xl font-black font-amiri leading-normal text-[var(--card-text)] px-2">
-                                {selectedDhikr.arabic}
-                            </h1>
-                            <div className="h-1.5 w-16 bg-amber-500/30 mx-auto rounded-full mt-4" />
-                        </div>
-
-                        {/* Interactive Large Spoken & Haptic Controls */}
-                        <div className="bg-[#0e0e0e] p-5 rounded-3xl border border-[var(--card-border)] shadow-xl grid grid-cols-2 gap-3">
-                            <button 
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(25);
-                                    setIsVoiceEnabled(!isVoiceEnabled);
-                                }}
-                                className={`p-4 rounded-2xl flex flex-col items-center justify-center gap-2 border-2 transition-all ${isVoiceEnabled ? 'bg-amber-500/10 border-amber-500 text-amber-400' : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)]'}`}
-                            >
-                                <Volume2 size={32} className={isVoiceEnabled ? "animate-bounce" : ""} />
-                                <span className="text-lg font-black font-amiri">نطق العداد {isVoiceEnabled ? 'مفعّل' : 'ملغى'}</span>
-                                <span className="text-xs text-[var(--card-text-muted)] font-bold">ينطق الرقم عند الضغط</span>
-                            </button>
-                            <button 
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(50);
-                                    setHapticFeedback(!hapticFeedback);
-                                }}
-                                className={`p-4 rounded-2xl flex flex-col items-center justify-center gap-2 border-2 transition-all ${hapticFeedback ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400' : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)]'}`}
-                            >
-                                <Vibrate size={32} />
-                                <span className="text-lg font-black font-amiri">الاهتزاز {hapticFeedback ? 'مفعّل' : 'ملغى'}</span>
-                                <span className="text-xs text-[var(--card-text-muted)] font-bold">يرتعد الهاتف عند النقر</span>
-                            </button>
-                        </div>
-
-                        {/* Presets Goal Picker */}
-                        <div className="bg-[#0e0e0e] p-5 rounded-3xl border border-[var(--card-border)] shadow-xl space-y-3">
-                            <span className="text-xs font-black text-[var(--card-text-muted)] block text-center uppercase tracking-widest">تحديد العدد المطلوب (الهدف)</span>
-                            <div className="grid grid-cols-4 gap-2">
-                                {[33, 99, 100, 1000].map((tGoal) => {
-                                    const isCurrent = goal === tGoal;
-                                    return (
-                                        <button
-                                            key={tGoal}
-                                            onClick={() => {
-                                                if ('vibrate' in navigator) navigator.vibrate(20);
-                                                // Temporarily override details of current dhikr
-                                                const updated = dhikrs.map(d => d.id === selectedDhikrId ? { ...d, goal: tGoal } : d);
-                                                setDhikrs(updated);
-                                            }}
-                                            className={`py-3.5 rounded-xl text-xl font-black font-mono transition-all border-2 ${isCurrent ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/10' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)]'}`}
-                                        >
-                                            {formatNumber(tGoal)}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Giant Counter Touch Target (Can tap almost anywhere in container!) */}
-                        <div className="flex flex-col items-center gap-4 py-3">
-                            <motion.button 
-                                onClick={handleIncrement}
-                                whileTap={{ scale: 0.94 }}
-                                className="w-64 h-64 rounded-full bg-[#111] border-[10px] border-amber-500/20 hover:border-amber-500/40 flex flex-col items-center justify-center gap-1 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_5px_20px_rgba(255,255,255,0.03)] relative overflow-hidden active:bg-amber-500/5 transition-colors cursor-pointer"
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent opacity-10" />
-                                <span className="text-[10px] font-black text-amber-500/60 uppercase tracking-widest block mb-1">اضغط للتسبيح</span>
-                                <AnimatePresence mode="popLayout">
-                                    <motion.span 
-                                        key={localCount}
-                                        initial={{ opacity: 0, scale: 0.8, y: 15 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 1.4, y: -25 }}
-                                        className="text-8xl font-black text-[var(--card-text)] tracking-tighter drop-shadow-xl z-10 font-mono"
-                                    >
-                                        {formatNumber(localCount)}
-                                    </motion.span>
-                                </AnimatePresence>
-                                <div className="mt-3 px-6 py-2 bg-gradient-to-r from-amber-500 to-amber-400 text-black rounded-full z-10 shadow-lg font-black text-sm">
-                                    انقر أي مكان للتسبيح
-                                </div>
-                            </motion.button>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <button 
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(20);
-                                    setIsDhikrSelectOpen(true);
-                                }}
-                                className="w-full p-6 bg-[var(--card-bg)] hover:bg-gray-50 dark:hover:bg-zinc-800 border border-[var(--card-border)] rounded-3xl flex flex-col items-center justify-center gap-2 transition-all shadow-lg cursor-pointer"
-                            >
-                                <LayoutGrid size={28} className="text-amber-500" />
-                                <span className="text-xl font-black font-amiri text-[var(--card-text)]">تغيير الذكر والتسبيح</span>
-                            </button>
-
-                            <button 
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(20);
-                                    setIsResetConfirmOpen(true);
-                                }}
-                                className="w-full p-6 bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/15 rounded-3xl flex flex-col items-center justify-center gap-2 transition-all shadow-lg cursor-pointer"
-                            >
-                                <RotateCcw size={28} className="text-rose-500" />
-                                <span className="text-xl font-black font-amiri text-rose-500">تصفير العداد</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Reset Confirmation Overlay */}
-                <AnimatePresence>
-                    {isResetConfirmOpen && (
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[200] bg-gray-50 dark:bg-zinc-900 flex items-center justify-center p-6 "
-                        >
-                            <div className="w-full max-w-sm bg-[#111] border-2 border-[var(--card-border)] rounded-3xl p-8 text-center space-y-6">
-                                <div className="w-16 h-16 bg-rose-500/20 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-rose-500/30">
-                                    <RotateCcw size={32} />
-                                </div>
-                                <h2 className="text-3xl font-black font-amiri text-[var(--card-text)]">هل أنت متأكد؟</h2>
-                                <p className="text-lg font-bold text-[var(--card-text-muted)] leading-relaxed">سيتم مسح جميع عدات هذا الذكر والبدء من جديد بارك الله فيك</p>
-                                <div className="grid grid-cols-1 gap-3 pt-4">
-                                    <button 
-                                        onClick={confirmReset}
-                                        className="w-full py-4 bg-rose-600 text-[var(--card-text)] rounded-3xl text-xl font-black shadow-2xl active:scale-95 transition-all"
-                                    >
-                                        نعم، صفر العداد
-                                    </button>
-                                    <button 
-                                        onClick={() => {
-                                            setIsResetConfirmOpen(false);
-                                            setIsResetModalOpen(false);
-                                        }}
-                                        className="w-full py-4 bg-[var(--card-bg)] text-[var(--card-text-muted)] rounded-3xl text-lg font-black border border-[var(--card-border)] active:scale-95 transition-all"
-                                    >
-                                        لا، أريد الإكمال
-                                    </button>
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* Dhikr Selection Overlay (Senior Version) */}
-                <AnimatePresence>
-                    {isDhikrSelectOpen && (
-                        <motion.div 
-                            initial={{ x: '100%' }}
-                            animate={{ x: 0 }}
-                            exit={{ x: '100%' }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            className="fixed inset-0 z-[200] bg-[#080808] flex flex-col rtl"
-                        >
-                            <div className="p-4 border-b border-[var(--card-border)] bg-[var(--theme-primary)] flex items-center justify-between">
-                                <button 
-                                    onClick={() => setIsDhikrSelectOpen(false)}
-                                    className="px-6 py-3 bg-[var(--card-bg)] rounded-2xl font-black text-lg active:scale-95 transition-all border border-[var(--card-border)]"
-                                >
-                                    رجوع
-                                </button>
-                                <h2 className="text-2xl font-black font-amiri text-[var(--card-text)]">اختر الذكر</h2>
-                            </div>
-                            <div className="p-4 space-y-4">
-                                {dhikrs.map((d) => (
-                                    <button 
-                                        key={d.id}
-                                        onClick={() => {
-                                            setSelectedDhikrId(d.id);
-                                            setIsDhikrSelectOpen(false);
-                                        }}
-                                        className={`w-full p-6 rounded-3xl border-2 text-right flex flex-col gap-1 transition-all ${
-                                            selectedDhikrId === d.id 
-                                            ? 'bg-indigo-500 border-indigo-400 shadow-2xl scale-[0.98]' 
-                                            : 'bg-[var(--card-bg)] border-[var(--card-border)] active:bg-[var(--card-bg)]'
-                                        }`}
-                                    >
-                                        <span className="text-3xl font-black font-amiri text-[var(--card-text)]">{d.arabic}</span>
-                                        <span className="text-sm font-bold text-[var(--card-text-muted)] uppercase tracking-widest">{d.name}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </div>
-        );
-    }
-
     const isZen = settings.tasbihDesign === 'zen';
 
     return (
@@ -498,7 +268,7 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                                     className="w-10 h-10 rounded-full flex items-center justify-center bg-white/5 border border-white/10 text-[var(--theme-accent)] shadow-xl backdrop-blur-md hover:bg-white/10 transition-all cursor-pointer"
                                     title="الإعدادات"
                                 >
-                                    <Sparkles className="w-4 h-4" />
+                                    <SettingsIcon className="w-4 h-4" />
                                 </motion.button>
                                 <motion.button 
                                     onClick={(e) => {
@@ -538,10 +308,15 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                     </div>
 
                     {/* Zen Content Wrapper */}
-                    <motion.button 
-                        onClick={handleIncrement}
-                        whileTap={{ scale: 0.98 }}
-                        className="relative w-full h-full flex flex-col items-center justify-center gap-12 z-10"
+                    <motion.div 
+                        onClick={(e) => {
+                            // If the click is inside any button (like the top bar controls), do not increment
+                            if ((e.target as HTMLElement).closest('button')) {
+                                return;
+                            }
+                            handleIncrement();
+                        }}
+                        className="relative w-full h-full flex flex-col items-center justify-center gap-12 z-10 cursor-pointer"
                     >
                         <AnimatePresence mode="wait">
                             <motion.div 
@@ -677,7 +452,7 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                                 </div>
                             </div>
                         </div>
-                    </motion.button>
+                    </motion.div>
 
                     {/* Floating Top Hint */}
                     <div className="absolute bottom-40 left-0 right-0 p-10 flex flex-col items-center animate-pulse pointer-events-none opacity-20">
@@ -1368,42 +1143,33 @@ const TasbihTab: React.FC<TasbihTabProps> = ({ settings, setSettings, onCountCha
                             {/* Design mode selectors */}
                             <div className="p-4 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] space-y-3">
                                 <h4 className="text-xs font-black text-[var(--card-text-muted)] text-right">الأنماط الروحية للمسبحة</h4>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-3 gap-2">
                                     <button
                                         onClick={() => {
                                             if ('vibrate' in navigator) navigator.vibrate(20);
-                                            setSettings(s => ({ ...s, tasbihDesign: 'classic', isSeniorMode: false }));
+                                            setSettings(s => ({ ...s, tasbihDesign: 'classic' }));
                                         }}
-                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${((settings.tasbihDesign as string) === 'classic' || !settings.tasbihDesign) && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
+                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${((settings.tasbihDesign as string) === 'classic' || !settings.tasbihDesign) ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
                                     >
                                         كلاسيكي
                                     </button>
                                     <button
                                         onClick={() => {
                                             if ('vibrate' in navigator) navigator.vibrate(20);
-                                            setSettings(s => ({ ...s, tasbihDesign: 'beads', isSeniorMode: false }));
+                                            setSettings(s => ({ ...s, tasbihDesign: 'beads' }));
                                         }}
-                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) === 'beads' && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
+                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) === 'beads' ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
                                     >
-                                        الخرز المنزلق (الجديد)
+                                        الخرز
                                     </button>
                                     <button
                                         onClick={() => {
                                             if ('vibrate' in navigator) navigator.vibrate(20);
-                                            setSettings(s => ({ ...s, tasbihDesign: 'zen', isSeniorMode: false }));
+                                            setSettings(s => ({ ...s, tasbihDesign: 'zen' }));
                                         }}
-                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) === 'zen' && !settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
+                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${(settings.tasbihDesign as string) === 'zen' ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
                                     >
                                         الزن الهادئ
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            if ('vibrate' in navigator) navigator.vibrate(20);
-                                            setSettings(s => ({ ...s, isSeniorMode: true }));
-                                        }}
-                                        className={`py-2 text-[10px] font-bold rounded-xl border transition-all ${settings.isSeniorMode ? 'bg-[var(--theme-accent)] text-black border-transparent font-bold' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)] hover:text-gray-900 dark:hover:text-white'}`}
-                                    >
-                                        كبار السن
                                     </button>
                                 </div>
                             </div>

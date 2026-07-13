@@ -10,7 +10,6 @@ import AudioQuranTab from './components/tabs/AudioQuranTab';
 import ProfileTab from './components/tabs/ProfileTab';
 import SettingsTab from './components/tabs/SettingsTab';
 import AboutTab from './components/tabs/AboutTab';
-import { WidgetsTab } from './components/tabs/WidgetsTab';
 import PrayerTab from './components/tabs/PrayerTab';
 import Toast from './components/ui/Toast';
 import { AppTour } from './components/ui/AppTour';
@@ -20,7 +19,7 @@ import type { Tab, Ayah, Settings, Profile, Theme } from './types';
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from './constants';
 import useLocalStorage from './hooks/useLocalStorage';
 import { ProfileIcon } from './components/icons/TabIcons';
-import { Search, Sparkles, Hand, BookMarked, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { Search, Sparkles, Hand, BookMarked, MessageSquareText, ShieldCheck, X } from 'lucide-react';
 
 import { RandomAyahPlayer } from './components/ui/RandomAyahPlayer';
 import { RandomDuaModal } from './components/ui/RandomDuaModal';
@@ -44,9 +43,18 @@ const App: React.FC = () => {
                 needsUpdate = true;
             }
 
-            const hasChanged = Object.keys(DEFAULT_SETTINGS).some(key => settings[key as keyof Settings] === undefined);
+            // Filter out any undefined keys from updatedSettings to prevent overwriting DEFAULT_SETTINGS values with undefined
+            const cleanUpdatedSettings: Partial<Settings> = {};
+            Object.keys(updatedSettings).forEach(key => {
+                const val = updatedSettings[key as keyof Settings];
+                if (val !== undefined) {
+                    (cleanUpdatedSettings as any)[key] = val;
+                }
+            });
+
+            const hasChanged = Object.keys(DEFAULT_SETTINGS).some(key => cleanUpdatedSettings[key as keyof Settings] === undefined);
             if (hasChanged || needsUpdate) {
-                const mergedSettings = { ...DEFAULT_SETTINGS, ...updatedSettings };
+                const mergedSettings = { ...DEFAULT_SETTINGS, ...cleanUpdatedSettings };
                 setSettings(mergedSettings as Settings);
             }
         }
@@ -119,12 +127,25 @@ const App: React.FC = () => {
         const handleOpenPrayerTimes = () => setShowPrayerTimes(true);
         const handleOpenGlobalSearch = () => setIsGlobalSearchOpen(true);
 
+        const handleStyleTransformed = (e: any) => {
+            const nextStyle = e.detail;
+            const isAr = document.documentElement.lang === 'ar';
+            if (nextStyle === 'modern') {
+                setToastMessage(isAr ? "تم تفعيل التصميم المودرن الحديث والمبتكر! ✨" : "Modern & innovative design mode activated! ✨");
+            } else {
+                setToastMessage(isAr ? "تم العودة إلى الطابع الكلاسيكي الأصيل" : "Returned to classic style");
+            }
+            setShowToast(true);
+            setTimeout(() => setShowToast(false), 3000);
+        };
+
         window.addEventListener('localStorageQuotaExceeded', handleQuotaExceeded);
         window.addEventListener('open-random-ayah', handleOpenRandomAyah);
         window.addEventListener('open-random-dua', handleOpenRandomDua);
         window.addEventListener('open-good-deed', handleOpenGoodDeed);
         window.addEventListener('open-prayer-times', handleOpenPrayerTimes);
         window.addEventListener('open-global-search', handleOpenGlobalSearch);
+        window.addEventListener('app-style-transformed', handleStyleTransformed);
 
         return () => {
             window.removeEventListener('localStorageQuotaExceeded', handleQuotaExceeded);
@@ -133,6 +154,7 @@ const App: React.FC = () => {
             window.removeEventListener('open-good-deed', handleOpenGoodDeed);
             window.removeEventListener('open-prayer-times', handleOpenPrayerTimes);
             window.removeEventListener('open-global-search', handleOpenGlobalSearch);
+            window.removeEventListener('app-style-transformed', handleStyleTransformed);
         };
     }, []);
 
@@ -177,43 +199,41 @@ const App: React.FC = () => {
             accent = activeThemeData.defaultAccent;
         }
 
-        // Color Blindness and Senior Mode Adaptations
-        if (settings.isSeniorMode) {
-            // High contrast Black & White for elderly
-            accent = '#ffffff'; 
-            root.style.setProperty('--theme-primary', '#000000');
-            root.style.setProperty('--card-bg', '#111111');
-            root.style.setProperty('--card-border', '#333333');
+        // Color Blindness Adaptations
+        // Apply standard theme variables
+        if (settings.appStyle === 'modern') {
+            root.style.setProperty('--theme-primary', '#020205');
+            root.style.setProperty('--card-bg', 'rgba(12, 12, 28, 0.45)');
+            root.style.setProperty('--card-border', 'rgba(56, 189, 248, 0.15)');
             root.style.setProperty('--card-text', '#ffffff');
-            root.style.setProperty('--card-text-muted', '#bbbbbb');
-            root.style.setProperty('filter', 'grayscale(100%) contrast(1.3) brightness(1.1)');
+            root.style.setProperty('--card-text-muted', '#94a3b8');
+            accent = '#38bdf8'; // Stunning Cyan / Sky Blue accent
         } else {
-            // Apply standard theme variables
             root.style.setProperty('--theme-primary', activeThemeData.primary);
             root.style.setProperty('--card-bg', activeThemeData.cardBg);
             root.style.setProperty('--card-border', activeThemeData.cardBorder);
             root.style.setProperty('--card-text', activeThemeData.cardText);
             root.style.setProperty('--card-text-muted', activeThemeData.cardTextMuted);
+        }
 
-            if (settings.colorBlindnessMode === 'protanopia') {
-                // Shift to a bright blue that is easily distinguishable
-                accent = '#3b82f6'; 
-                root.style.setProperty('filter', 'contrast(1.1)');
-            } else if (settings.colorBlindnessMode === 'deuteranopia') {
-                // Shift to a distinct yellow/blue combination
-                accent = '#eab308';
-                root.style.setProperty('filter', 'contrast(1.1)');
-            } else if (settings.colorBlindnessMode === 'tritanopia') {
-                // Shift to a distinct red
-                accent = '#ef4444';
-                root.style.setProperty('filter', 'contrast(1.1)');
-            } else if (settings.colorBlindnessMode === 'achromatopsia') {
-                // Monochromacy: rely on lightness contrast
-                accent = '#71717a'; 
-                root.style.setProperty('filter', 'grayscale(100%) contrast(1.2)');
-            } else {
-                root.style.removeProperty('filter');
-            }
+        if (settings.colorBlindnessMode === 'protanopia') {
+            // Shift to a bright blue that is easily distinguishable
+            accent = '#3b82f6'; 
+            root.style.setProperty('filter', 'contrast(1.1)');
+        } else if (settings.colorBlindnessMode === 'deuteranopia') {
+            // Shift to a distinct yellow/blue combination
+            accent = '#eab308';
+            root.style.setProperty('filter', 'contrast(1.1)');
+        } else if (settings.colorBlindnessMode === 'tritanopia') {
+            // Shift to a distinct red
+            accent = '#ef4444';
+            root.style.setProperty('filter', 'contrast(1.1)');
+        } else if (settings.colorBlindnessMode === 'achromatopsia') {
+            // Monochromacy: rely on lightness contrast
+            accent = '#71717a'; 
+            root.style.setProperty('filter', 'grayscale(100%) contrast(1.2)');
+        } else {
+            root.style.removeProperty('filter');
         }
 
         root.style.setProperty('--theme-accent', accent);
@@ -232,8 +252,7 @@ const App: React.FC = () => {
         }
 
         // Apply font scale
-        // In senior mode, force a large font scale
-        const fontScaleValue = settings.isSeniorMode ? '1.25' : settings.fontScale === 'small' ? '0.9' : settings.fontScale === 'large' ? '1.15' : '1';
+        const fontScaleValue = settings.fontScale === 'small' ? '0.9' : settings.fontScale === 'large' ? '1.15' : '1';
         root.style.setProperty('--app-font-scale', fontScaleValue);
 
         // Setup document direction and language
@@ -241,7 +260,7 @@ const App: React.FC = () => {
         document.documentElement.dir = dir;
         document.documentElement.lang = settings.language || 'ar';
 
-    }, [settings.appFontFamily, settings.fontScale, isDarkMode, settings.primaryColor, settings.colorBlindnessMode, settings.isSeniorMode, settings.theme, settings.language]);
+    }, [settings.appFontFamily, settings.fontScale, isDarkMode, settings.primaryColor, settings.colorBlindnessMode, settings.theme, settings.language]);
 
     const renderContent = () => {
         if (showProfile) {
@@ -333,12 +352,6 @@ const App: React.FC = () => {
                                     profile={profile}
                                     setProfile={setProfile}
                                     onOpenAbout={() => setActiveTab('about')}
-                                    onOpenWidgets={() => setActiveTab('widgets')}
-                                />;
-                            case 'widgets':
-                                return <WidgetsTab 
-                                    onBack={() => setActiveTab('settings')}
-                                    settings={settings}
                                 />;
                             case 'about':
                                 return <AboutTab onBack={() => setActiveTab('settings')} />;
@@ -363,7 +376,94 @@ const App: React.FC = () => {
 
     return (
         <MotionConfig reducedMotion={settings.reducedMotion ? "always" : "user"} transition={settings.reducedMotion ? { duration: 0 } : undefined}>
-            <div dir={settings.language === 'en' ? 'ltr' : 'rtl'} className={`h-[100dvh] flex flex-col items-center bg-[var(--theme-primary)] ${settings.language === 'en' ? 'ltr' : 'rtl'} relative overflow-hidden selection:bg-[var(--theme-accent-glow)] selection:text-[var(--theme-accent)] ${settings.reducedMotion ? 'reduced-motion-active' : 'transition-colors duration-700'}`}>
+            {settings.appStyle === 'modern' && (
+                <style>{`
+                    /* Ultra Modern App Transformation Styles */
+                    .modern-style-active {
+                        background-color: #020205 !important;
+                    }
+                    
+                    /* Glassmorphism overrides for widgets and cards */
+                    .modern-style-active .card,
+                    .modern-style-active [class*="bg-white/5"],
+                    .modern-style-active [class*="bg-zinc-950/40"],
+                    .modern-style-active [class*="bg-zinc-900"],
+                    .modern-style-active [class*="bg-black/35"],
+                    .modern-style-active [class*="bg-black/40"],
+                    .modern-style-active [class*="bg-black/20"] {
+                        background: rgba(12, 12, 28, 0.45) !important;
+                        backdrop-filter: blur(28px) !important;
+                        -webkit-backdrop-filter: blur(28px) !important;
+                        border: 1px solid rgba(56, 189, 248, 0.18) !important;
+                        border-radius: 24px !important;
+                        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 12px rgba(56, 189, 248, 0.05) !important;
+                        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                    }
+
+                    /* Interactive Hover for Cards */
+                    .modern-style-active .card:hover,
+                    .modern-style-active [class*="bg-white/5"]:hover,
+                    .modern-style-active [class*="bg-zinc-900"]:hover {
+                        transform: translateY(-4px) scale(1.01) !important;
+                        border-color: rgba(56, 189, 248, 0.35) !important;
+                        box-shadow: 0 15px 45px rgba(56, 189, 248, 0.12), inset 0 0 16px rgba(56, 189, 248, 0.1) !important;
+                    }
+
+                    /* Gorgeous Futuristic Text Gradient Headers */
+                    .modern-style-active h1,
+                    .modern-style-active h2,
+                    .modern-style-active h3,
+                    .modern-style-active h4,
+                    .modern-style-active .gradient-text {
+                        background: linear-gradient(135deg, #ffffff 40%, #38bdf8 100%) !important;
+                        -webkit-background-clip: text !important;
+                        -webkit-text-fill-color: transparent !important;
+                        text-shadow: 0 0 20px rgba(56, 189, 248, 0.1) !important;
+                        letter-spacing: -0.02em !important;
+                    }
+
+                    /* Sleek Buttons */
+                    .modern-style-active button:not(.tabbar-btn):not(.nav-btn-tab) {
+                        border-radius: 16px !important;
+                        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                    }
+
+                    .modern-style-active button:not(.tabbar-btn):not(.nav-btn-tab):active {
+                        transform: scale(0.96) !important;
+                    }
+
+                    /* Premium Glowing Badge style */
+                    .modern-style-active .badge,
+                    .modern-style-active [class*="bg-emerald-500/10"],
+                    .modern-style-active [class*="bg-amber-500/10"],
+                    .modern-style-active [class*="bg-rose-500/10"],
+                    .modern-style-active [class*="bg-blue-500/10"] {
+                        background: rgba(56, 189, 248, 0.08) !important;
+                        color: #38bdf8 !important;
+                        border: 1px solid rgba(56, 189, 248, 0.2) !important;
+                        text-shadow: 0 0 8px rgba(56, 189, 248, 0.3) !important;
+                    }
+
+                    /* Custom Scrollbars in Modern mode */
+                    .modern-style-active *::-webkit-scrollbar {
+                        width: 4px !important;
+                        height: 4px !important;
+                        display: block !important;
+                    }
+                    .modern-style-active *::-webkit-scrollbar-thumb {
+                        background: rgba(56, 189, 248, 0.3) !important;
+                        border-radius: 99px !important;
+                    }
+                `}</style>
+            )}
+            <div 
+                dir={settings.language === 'en' ? 'ltr' : 'rtl'} 
+                className={`h-[100dvh] flex flex-col items-center bg-[var(--theme-primary)] ${settings.language === 'en' ? 'ltr' : 'rtl'} relative overflow-hidden selection:bg-[var(--theme-accent-glow)] selection:text-[var(--theme-accent)] ${settings.appStyle === 'modern' ? 'modern-style-active' : ''} ${settings.reducedMotion ? 'reduced-motion-active' : 'transition-colors duration-700'}`}
+                style={{
+                    backgroundColor: settings.globalBackgroundStyle === 'solid' ? (settings.globalBackgroundColor || undefined) : undefined,
+                    background: settings.globalBackgroundStyle === 'gradient' ? (settings.globalBackgroundGradient || undefined) : undefined,
+                }}
+            >
                 {/* Elegant Subtle Grid Pattern */}
             <div className="absolute inset-0 pointer-events-none z-0 opacity-[0.03] dark:opacity-[0.05]" style={{
                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h40v40H0V0zm20 20h20v20H20V20zM0 20h20v20H0V20z' fill='%239C92AC' fill-opacity='0.4' fill-rule='evenodd'/%3E%3C/svg%3E")`,
@@ -372,7 +472,27 @@ const App: React.FC = () => {
             
             {/* Modern Elegant Interactive Background */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-                {profile.coverImage ? (
+                {settings.globalBackgroundStyle === 'image' ? (
+                    <div className="absolute inset-0">
+                        {settings.globalBackgroundImage ? (
+                            <img 
+                                src={settings.globalBackgroundImage} 
+                                className="w-full h-full object-cover transition-all" 
+                                style={{
+                                    filter: `blur(${(settings.globalBackgroundBlur !== undefined ? settings.globalBackgroundBlur : 20)}px) scale(1.15)`,
+                                    opacity: (settings.globalBackgroundOpacity !== undefined ? settings.globalBackgroundOpacity : 40) / 100
+                                }} 
+                                alt="Global Background" 
+                                referrerPolicy="no-referrer"
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-zinc-950 flex items-center justify-center text-zinc-500 font-bold">
+                                {settings.language === 'en' ? 'No background image selected' : 'لم يتم اختيار صورة للخلفية'}
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--theme-primary)]/30 to-[var(--theme-primary)]/70" />
+                    </div>
+                ) : settings.globalBackgroundStyle === 'solid' || settings.globalBackgroundStyle === 'gradient' ? null : profile.coverImage ? (
                     <div className="absolute inset-0">
                         <img src={profile.coverImage} className="w-full h-full object-cover opacity-[0.25] mix-blend-screen" alt="Cover" />
                         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--theme-primary)]/30 to-[var(--theme-primary)]/70" />
@@ -383,7 +503,7 @@ const App: React.FC = () => {
                         <div className={`absolute bottom-[-20%] right-[-10%] w-[80vw] h-[80vw] rounded-full bg-gradient-to-tr from-[var(--theme-secondary)] via-indigo-500 to-transparent blur-[150px] transform-style-3d -rotate-12 translate-z-[-50px] ${isDarkMode ? 'opacity-20 mix-blend-screen' : 'opacity-[0.15] mix-blend-multiply'}`} />
                         
                         {/* Floating "Orbs" of Light for depth */}
-                        {[...Array(8)].map((_, i) => (
+                        {!settings.reducedMotion && [...Array(3)].map((_, i) => (
                             <motion.div
                                 key={`bg-orb-stable-${i}`}
                                 initial={{ opacity: 0 }}
@@ -394,14 +514,15 @@ const App: React.FC = () => {
                                     scale: [1, 1.3, 0.8, 1]
                                 }}
                                 transition={{ 
-                                    duration: 20 + i * 4, 
+                                    duration: 25 + i * 8, 
                                     repeat: Infinity, 
                                     ease: "easeInOut" 
                                 }}
                                 className={`absolute w-72 h-72 bg-[var(--theme-accent)] rounded-full blur-[100px] pointer-events-none ${isDarkMode ? 'mix-blend-screen' : 'mix-blend-multiply'}`}
                                 style={{ 
-                                    left: `${(i * 17) % 100}%`,
-                                    top: `${(i * 29) % 100}%`,
+                                    left: `${(i * 37 + 13) % 100}%`,
+                                    top: `${(i * 41 + 19) % 100}%`,
+                                    willChange: 'transform, opacity'
                                 }}
                             />
                         ))}

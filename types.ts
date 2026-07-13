@@ -200,7 +200,6 @@ export interface Settings {
     autoPlayAudio: boolean;
     highQualityAudio: boolean;
     tasbihDesign: 'classic' | 'zen' | 'beads';
-    isSeniorMode: boolean;
     reducedMotion?: boolean;
     showFpsCounter?: boolean;
     glassmorphism: boolean; // Hidden Lab toggle
@@ -231,20 +230,46 @@ export interface Settings {
     globalWidgetStyle: WidgetStyle;
     widgetGlassBlur: number;
     widgetGlassOpacity: number;
+    widgetGlass?: number;
+    widgetFrosted?: number;
     widgetBorderRadius: number;
+    widgetBorderIntensity?: number;
     enableWidgetGlow: boolean;
     enableWidgetBorderBeam: boolean;
     widgetHoverEffect: 'scale' | 'lift' | 'tilt' | 'none';
     showQuickThemes: boolean;
     prayerWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy' | 'liquid_glass';
-    ramadanWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy';
+    ramadanWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy' | 'andalusian';
     hadithWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
     sectionsWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
+    duaWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass' | 'andalusian';
     samsungNowBarEnabled?: boolean;
     nowBarDesignStyle?: 'golden_glow' | 'emerald_luxury' | 'deep_mystic' | 'glass_transparent';
     notificationDesignStyle?: 'elegant_compact' | 'vibrant_expanded' | 'aurora_glow' | 'classic_card';
     nowBarShowRemaining?: boolean;
     nowBarSoundAlert?: 'none' | 'beep' | 'athan_short' | 'chime';
+    tabBarSize?: 'small' | 'medium' | 'large';
+    hiddenTabs?: Tab[];
+    tabBarBlur?: number;
+    tabBarOpacity?: number;
+    tabBarGlass?: number;
+    tabBarFrosted?: number;
+    tabBarBorderRadius?: number;
+    tabBarBorderIntensity?: number;
+    tabBarUseGradient?: boolean;
+    tabBarPrimaryColor?: string;
+    tabBarSecondaryColor?: string;
+    tabBarGradientAngle?: number;
+    unifyWidgetsStyle?: boolean;
+    syncTabBarAndWidgets?: boolean;
+    quickActionsStyle?: 'default' | 'classic_emerald' | 'minimal_glass' | 'neon_glow';
+    hiddenQuickActions?: string[];
+    globalBackgroundStyle?: 'default' | 'solid' | 'gradient' | 'image';
+    globalBackgroundImage?: string;
+    globalBackgroundBlur?: number;
+    globalBackgroundOpacity?: number;
+    globalBackgroundColor?: string;
+    globalBackgroundGradient?: string;
 }
 
 // --- New Tracking Interfaces ---

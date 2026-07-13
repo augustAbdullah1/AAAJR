@@ -226,10 +226,10 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ profile, setProfile, settings, 
                     </button>
 
                     <div className="text-center mb-8 w-full z-10">
-                        <h1 className={`${settings.isSeniorMode ? 'text-5xl sm:text-6xl text-white drop-shadow-md' : 'text-4xl sm:text-5xl'} font-black font-amiri tracking-tight mb-4 text-[var(--card-text)] leading-tight`}>
+                        <h1 className="text-4xl sm:text-5xl font-black font-amiri tracking-tight mb-4 text-[var(--card-text)] leading-tight">
                             {profile.name}
                         </h1>
-                        <p className={`${settings.isSeniorMode ? 'text-lg sm:text-xl text-white/90 drop-shadow' : 'text-base sm:text-lg'} font-bold text-[var(--card-text-muted)] max-w-[300px] mx-auto leading-relaxed`}>
+                        <p className="text-base sm:text-lg font-bold text-[var(--card-text-muted)] max-w-[300px] mx-auto leading-relaxed">
                             {profile.bio || "ربِّ اجعلني مقيم الصلاة ومن ذريتي"}
                         </p>
                     </div>
@@ -238,14 +238,14 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ profile, setProfile, settings, 
                     <div className="w-full bg-white/10 dark:bg-black/30 rounded-3xl p-6 sm:p-8 border border-white/20 dark:border-white/[0.05] relative overflow-hidden mt-4 backdrop-blur-md">
                         <div className="flex justify-between items-end mb-5 relative z-10">
                             <div className="flex flex-col">
-                                <span className={`${settings.isSeniorMode ? 'text-lg text-white/70' : 'text-sm text-[var(--card-text-muted)]'} font-black uppercase tracking-wider mb-2`}>المقام الإيماني</span>
-                                <span className={`${settings.isSeniorMode ? 'text-4xl text-white' : 'text-2xl sm:text-3xl text-[var(--card-text)]'} font-black flex items-center gap-3`}>
+                                <span className="text-sm text-[var(--card-text-muted)] font-black uppercase tracking-wider mb-2">المقام الإيماني</span>
+                                <span className="text-2xl sm:text-3xl text-[var(--card-text)] font-black flex items-center gap-3">
                                     {stats.tier.name}
                                     <div className={`w-3 h-3 rounded-full ${stats.tier.color} shadow-lg`} />
                                 </span>
                             </div>
-                            <div className={`text-right ${settings.isSeniorMode ? 'bg-white text-black' : 'bg-white/10 dark:bg-black/20 text-[var(--theme-accent)]'} px-4 py-2 rounded-2xl border border-white/20 dark:border-white/[0.05] shadow-sm`}>
-                                <span className={`${settings.isSeniorMode ? 'text-xl' : 'text-sm sm:text-base'} font-black`}>مستوى {toArabicNumerals(stats.level)}</span>
+                            <div className="text-right bg-white/10 dark:bg-black/20 text-[var(--theme-accent)] px-4 py-2 rounded-2xl border border-white/20 dark:border-white/[0.05] shadow-sm">
+                                <span className="text-sm sm:text-base font-black">مستوى {toArabicNumerals(stats.level)}</span>
                             </div>
                         </div>
                         
@@ -268,7 +268,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ profile, setProfile, settings, 
                 </div>
 
                 {/* Minimalist Bento Stats (Large Cards) with Fluid Colors and Liquid Glass */}
-                <div className={`w-full max-w-lg ${settings.isSeniorMode ? 'flex flex-col' : 'grid grid-cols-2'} gap-4 sm:gap-6 mb-10`}>
+                <div className="w-full max-w-lg grid grid-cols-2 gap-4 sm:gap-6 mb-10">
                     <div className="bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/[0.08] backdrop-blur-[30px] rounded-[2rem] p-6 sm:p-8 flex flex-col items-center text-center gap-4 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
                         {/* Blob inside Bento 1 */}
                         {!settings.reducedMotion && (
@@ -280,7 +280,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ profile, setProfile, settings, 
                                 className="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/10 blur-[15px] pointer-events-none -z-10"
                             />
                         )}
-                        <div className={`p-4 rounded-3xl ${settings.isSeniorMode ? 'bg-white text-black' : 'bg-emerald-500/15 text-emerald-400'} shadow-sm`}>
+                        <div className="p-4 rounded-3xl bg-emerald-500/15 text-emerald-400 shadow-sm">
                             <Compass className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={2.5} />
                         </div>
                         <div>
@@ -300,7 +300,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ profile, setProfile, settings, 
                                 className="absolute -left-6 -bottom-6 w-24 h-24 bg-amber-500/10 blur-[15px] pointer-events-none -z-10"
                             />
                         )}
-                        <div className={`p-4 rounded-3xl ${settings.isSeniorMode ? 'bg-white text-black' : 'bg-amber-500/15 text-amber-500'} shadow-sm`}>
+                        <div className="p-4 rounded-3xl bg-amber-500/15 text-amber-500 shadow-sm">
                             <Flame className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={2.5} />
                         </div>
                         <div>

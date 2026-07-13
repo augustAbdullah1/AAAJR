@@ -143,7 +143,7 @@ const ModernSurahCard: React.FC<{
             className={`group relative overflow-hidden rounded-[2.5rem] border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] transition-all duration-300 active:scale-[0.97] text-right w-full flex flex-col hover:border-white/40 ${isLarge ? 'aspect-[1.5] p-8 justify-between col-span-2' : 'aspect-square p-6 justify-between'} ${liquidColors.bgGlow}`}
         >
             {/* Liquid Flowing Blobs Inside each Surah Card */}
-            {!settings.isSeniorMode && !settings.reducedMotion && (
+            {!settings.reducedMotion && (
                 <>
                     {/* Highly-realistic Liquid Glass frosted specular reflections */}
                     <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none -z-10" />
@@ -322,7 +322,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
     const activeSurahTarget = targetSurah || targetSurph;
 
     // LocalStorage for Quran Data
-    const [userData, setUserData] = useLocalStorage<QuranUserData>('quranUserData_v4', {
+    const [rawUserData, setUserData] = useLocalStorage<QuranUserData>('quranUserData_v4', {
         khatmah: { active: false, startDate: null, lastRead: null, targetDays: 30, history: [] },
         highlights: {},
         notes: {},
@@ -330,6 +330,17 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
         history: [],
         stats: { totalReadingMinutes: 0, totalListeningMinutes: 0, surahsCompleted: 0, ayahsRead: 0 }
     });
+
+    const userData = useMemo(() => {
+        return {
+            khatmah: { active: false, startDate: null, lastRead: null, targetDays: 30, history: [], ...(rawUserData?.khatmah || {}) },
+            highlights: rawUserData?.highlights || {},
+            notes: rawUserData?.notes || {},
+            bookmarks: rawUserData?.bookmarks || [],
+            history: rawUserData?.history || [],
+            stats: { totalReadingMinutes: 0, totalListeningMinutes: 0, surahsCompleted: 0, ayahsRead: 0, ...(rawUserData?.stats || {}) }
+        };
+    }, [rawUserData]);
 
     const [isStatsOpen, setIsStatsOpen] = useState(false);
     const [isKhatmahOpen, setIsKhatmahOpen] = useState(false);
@@ -427,59 +438,60 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
         return Math.min(100, Math.round((currentKhatmahPage / 604) * 100));
     }, [userData.khatmah.lastRead]);
 
-    // Senior mode
-    if (settings.isSeniorMode && !readerOpen) {
-        return (
-            <div className="flex flex-col h-full overflow-y-auto custom-scroll  pb-44 select-none bg-transparent">
-                <header className="flex flex-col items-center gap-4 mb-8 mt-2">
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center border-2 border-emerald-500/20 shadow-xl">
-                        <BookOpen size={32} className="text-emerald-500 animate-pulse" />
-                    </div>
-                    <div className="text-center">
-                        <h1 className="text-3xl font-black font-amiri text-[var(--card-text)]">المصحف الشريف الميسر</h1>
-                        <p className="text-sm text-[var(--card-text-muted)] font-semibold mt-2 px-4 leading-relaxed">تصفح وقراءة كلام الله جل جلاله بكل يسر وسكينة وبخط عريض</p>
-                    </div>
-                </header>
-
-                <div className="space-y-4 max-w-md mx-auto w-full">
-                    <FinderSearch 
-                        value={searchQuery}
-                        onChange={setSearchQuery}
-                        placeholder="ابحث عن اسم السورة..."
-                    />
-
-                    <div className="grid grid-cols-1 gap-3">
-                        {filteredSurahs.map((surah) => (
-                            <button 
-                                key={surah.number}
-                                onClick={() => {
-                                    setSelectedSurahForMode(surah.number);
-                                    setSelectedPage(SURAH_START_PAGES[surah.number]);
-                                    setReaderOpen(true);
-                                }}
-                                className="w-full p-6 bg-gradient-to-br from-[#121215] to-[#09090b] border-2 border-[var(--card-border)] rounded-3xl flex items-center justify-between active:scale-[0.98] transition-all shadow-xl text-right"
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-xl bg-white text-black border-2 border-[var(--card-border)] flex items-center justify-center text-xl font-black shadow-lg">
-                                        {formatNumber(surah.number)}
-                                    </div>
-                                    <div className="flex flex-col leading-tight text-right">
-                                        <h3 className="text-2xl font-black font-amiri text-[var(--card-text)]">سورة {surah.name}</h3>
-                                        <span className="text-xs font-bold text-[var(--card-text-muted)] mt-1">آياتها {formatNumber(surah.numberOfAyahs)} • ص {formatNumber(SURAH_START_PAGES[surah.number])}</span>
-                                    </div>
-                                </div>
-                                <ChevronLeft size={24} className="text-[var(--card-text-muted)]" />
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent relative overflow-hidden rtl font-sans select-none text-[var(--card-text)]">
-            <div className="pb-36 px-4 md:px-6">
+            {/* Supreme Celestial Starry Background & Deep Glow Orbs - Enhanced for Max Immersion */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-transparent">
+                {/* Dynamic Parallax Glow Orbs */}
+                <motion.div 
+                    animate={{ x: [-20, 20, -20], y: [-20, 20, -20] }} 
+                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                    className="absolute top-[-10%] right-[-20%] w-[120%] aspect-square max-w-[800px] rounded-full bg-gradient-to-br from-amber-500/10 via-emerald-600/[0.04] to-transparent blur-[120px]" 
+                />
+                <motion.div 
+                    animate={{ scale: [1, 1.05, 1], rotate: [0, 5, -5, 0] }}
+                    transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute top-[30%] left-[-30%] w-[100%] aspect-square max-w-[600px] rounded-full bg-gradient-to-tr from-emerald-500/5 via-sky-600/[0.03] to-transparent blur-[100px]" 
+                />
+                <motion.div 
+                    animate={{ x: [20, -20, 20], y: [20, -20, 20] }} 
+                    transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+                    className="absolute bottom-[10%] right-[-20%] w-[90%] aspect-square max-w-[500px] rounded-full bg-gradient-to-tr from-indigo-500/5 via-purple-500/[0.02] to-transparent blur-[90px]" 
+                />
+
+                {/* Highly Elegant vector Islamic Geometric Mesh Overlay with dynamic opacity */}
+                <motion.div 
+                    animate={{ opacity: [0.03, 0.05, 0.03] }}
+                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-0" 
+                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l30 30-30 30L0 30z' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E")`, backgroundSize: '40px 40px' }} 
+                />
+                
+                {/* Floating Stardust particles */}
+                {Array.from({ length: 12 }).map((_, i) => (
+                    <motion.span 
+                        key={i}
+                        animate={{ 
+                            y: [0, -60, 0], 
+                            x: [0, (i % 2 === 0 ? 15 : -15), 0],
+                            opacity: [0, 0.6, 0] 
+                        }}
+                        transition={{ 
+                            duration: 6 + (i % 4) * 2, 
+                            repeat: Infinity, 
+                            delay: i * 0.5,
+                            ease: "easeInOut" 
+                        }}
+                        className="absolute w-1 h-1 bg-white rounded-full"
+                        style={{ 
+                            top: `${15 + (i * 7)}%`, 
+                            left: `${10 + (i * 8)}%`,
+                        }}
+                    />
+                ))}
+            </div>
+
+            <div className="pb-36 px-4 md:px-6 relative z-10">
                 
                 {/* Unified Minimal Header with Ambient Sparkles */}
                 <div className="relative overflow-hidden rounded-[32px] mb-6 mt-2">
@@ -501,10 +513,14 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     setReaderOpen(true); 
                                 }
                             }}
-                            className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border border-amber-500/15 p-6 text-right shadow-[0_20px_40px_rgba(0,0,0,0.4)] transition-all flex flex-col justify-between group cursor-pointer"
+                            className="w-full relative overflow-hidden rounded-[2.5rem] border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] p-6 text-right transition-all flex flex-col justify-between group cursor-pointer"
                         >
+                            {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                            <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none z-10" />
+                            <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] z-10" />
+
                             {/* Celestial Radial Light Background */}
-                            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[32px]">
+                            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[2.5rem]">
                                 <motion.div 
                                     animate={{ 
                                         scale: [1, 1.15, 1],
@@ -522,7 +538,6 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     className="absolute -left-12 -bottom-12 w-48 h-48 bg-amber-500/10 blur-[40px]"
                                 />
                             </div>
-                            <div className="absolute inset-0 z-10 bg-black/20 backdrop-blur-[20px] pointer-events-none rounded-[32px]" />
                             
                             <div className="flex justify-between items-center relative z-20 w-full mb-5">
                                 <div className="space-y-1.5 text-right">
@@ -545,7 +560,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                             cx="32" 
                                             cy="32" 
                                             r="26" 
-                                            className="text-zinc-800" 
+                                            className="text-white/5 dark:text-white/[0.03]" 
                                             strokeWidth="3.5" 
                                             fill="transparent" 
                                             stroke="currentColor" 
@@ -574,13 +589,13 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 </div>
                             </div>
 
-                            <div className="relative z-20 flex items-center justify-between w-full bg-zinc-950/60 backdrop-blur-md rounded-2xl p-4 border border-white/[0.05] shadow-inner">
+                            <div className="relative z-20 flex items-center justify-between w-full bg-white/5 dark:bg-black/35 backdrop-blur-md rounded-2xl p-4 border border-white/10 dark:border-white/5 shadow-inner">
                                 <div className="flex items-center gap-5 text-xs font-bold text-white font-mono">
                                     <div className="flex flex-col items-start">
                                         <span className="text-[8px] text-zinc-400 mb-0.5 font-sans">الآية</span>
                                         <span className="text-sm font-black text-amber-400">{formatNumber(userData.khatmah.lastRead.ayah)}</span>
                                     </div>
-                                    <div className="w-[1px] h-7 bg-zinc-800" />
+                                    <div className="w-[1px] h-7 bg-white/10" />
                                     <div className="flex flex-col items-start">
                                         <span className="text-[8px] text-zinc-400 mb-0.5 font-sans">الصفحة</span>
                                         <span className="text-sm font-black text-amber-400">{formatNumber(SURAH_START_PAGES[userData.khatmah.lastRead.surah])}</span>
@@ -592,11 +607,15 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                             </div>
                         </motion.button>
                     ) : (
-                        <div className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 border border-amber-500/15 p-6 flex flex-col items-center text-center shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
-                            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[32px]">
+                        <div className="w-full relative overflow-hidden rounded-[2.5rem] border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] p-6 flex flex-col items-center text-center">
+                            {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                            <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none z-10" />
+                            <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] z-10" />
+
+                            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[2.5rem]">
                                 <div className="absolute -right-6 -top-6 w-32 h-32 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-indigo-500/10 blur-3xl opacity-80" />
                             </div>
-                            <div className="absolute inset-0 z-10 bg-black/10 backdrop-blur-[20px] pointer-events-none rounded-[32px]" />
+                            <div className="absolute inset-0 z-10 bg-black/10 backdrop-blur-[20px] pointer-events-none rounded-[2.5rem]" />
 
                             {/* Geometric star design */}
                             <div className="relative z-20 w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 animate-pulse">
@@ -633,12 +652,16 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 if ('vibrate' in navigator) navigator.vibrate(8);
                                 setIsKhatmahOpen(!isKhatmahOpen);
                             }}
-                            className="w-full relative overflow-hidden bg-zinc-950 border border-white/[0.05] hover:border-emerald-500/30 rounded-[28px] p-5 text-right flex flex-col justify-between h-[130px] shadow-lg transition-all group cursor-pointer"
+                            className="w-full relative overflow-hidden border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] hover:border-white/40 rounded-[2rem] p-5 text-right flex flex-col justify-between h-[130px] transition-all group cursor-pointer"
                         >
+                            {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                            <div className="absolute top-1 left-5 right-5 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-50 pointer-events-none -z-10 blur-[1px]" />
+                            <div className="absolute inset-2 border-t border-l border-white/20 rounded-[1.8rem] opacity-35 pointer-events-none blur-[0.5px] -z-10" />
+
                             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                                 <div className="absolute -left-6 -top-6 w-20 h-20 bg-emerald-500/10 blur-2xl" />
                             </div>
-                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-2 group-hover:scale-110 transition-transform">
+                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-emerald-400 mb-2 group-hover:scale-110 transition-transform">
                                 <Target className="w-5 h-5" />
                             </div>
                             <div className="relative z-20">
@@ -654,12 +677,16 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 if ('vibrate' in navigator) navigator.vibrate(8);
                                 setIsStatsOpen(!isStatsOpen);
                             }}
-                            className="w-full relative overflow-hidden bg-zinc-950 border border-white/[0.05] hover:border-amber-500/30 rounded-[28px] p-5 text-right flex flex-col justify-between h-[130px] shadow-lg transition-all group cursor-pointer"
+                            className="w-full relative overflow-hidden border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] hover:border-white/40 rounded-[2rem] p-5 text-right flex flex-col justify-between h-[130px] transition-all group cursor-pointer"
                         >
+                            {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                            <div className="absolute top-1 left-5 right-5 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-50 pointer-events-none -z-10 blur-[1px]" />
+                            <div className="absolute inset-2 border-t border-l border-white/20 rounded-[1.8rem] opacity-35 pointer-events-none blur-[0.5px] -z-10" />
+
                             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                                 <div className="absolute -right-6 -top-6 w-20 h-20 bg-amber-500/10 blur-2xl" />
                             </div>
-                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-2 group-hover:scale-110 transition-transform">
+                            <div className="relative z-20 w-10 h-10 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-amber-400 mb-2 group-hover:scale-110 transition-transform">
                                 <Activity className="w-5 h-5" />
                             </div>
                             <div className="relative z-20">
@@ -673,8 +700,12 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                     <motion.div 
                         initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="w-full relative overflow-hidden rounded-[32px] bg-gradient-to-b from-[#0c0f13] to-[#06080a] border border-amber-500/10 p-5 shadow-[0_15px_35px_rgba(0,0,0,0.5)] flex flex-col gap-4 text-right"
+                        className="w-full relative overflow-hidden rounded-[2.5rem] border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] p-5 flex flex-col gap-4 text-right"
                     >
+                        {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                        <div className="absolute top-1 left-6 right-6 h-[25%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 dark:opacity-30 blur-[2px] pointer-events-none z-10" />
+                        <div className="absolute inset-2 border-t border-l border-white/20 rounded-[2.3rem] opacity-50 pointer-events-none blur-[1px] z-10" />
+
                         {/* Audio Glowing Background Aura */}
                         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                             <motion.div 
@@ -693,15 +724,15 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 <span className="text-[8px] text-emerald-400 font-black uppercase tracking-wider font-sans">مذياع التلاوة المباشر</span>
                                 <h3 className="text-sm font-black font-amiri text-white">الاستماع للقرآن الكريم</h3>
                             </div>
-                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-950 border border-white/[0.05]">
-                                <span className={`w-1.5 h-1.5 rounded-full ${isWidgetPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
+                            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 shadow-sm">
+                                <span className={`w-1.5 h-1.5 rounded-full ${isWidgetPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-650'}`} />
                                 <span className="text-[8px] font-bold text-zinc-400 font-mono">BETA LIVE</span>
                             </div>
                         </div>
 
                         {/* Reciter Avatar Selectors (Beautiful row) */}
                         <div className="relative z-10 flex flex-col gap-1.5">
-                            <span className="text-[9px] text-zinc-500 font-black">اختر القارئ المبارك:</span>
+                            <span className="text-[9px] text-zinc-400 font-black">اختر القارئ المبارك:</span>
                             <div className="flex items-center justify-between gap-2">
                                 {WIDGET_RECITERS.map((rec) => {
                                     const isSelected = widgetReciter.id === rec.id;
@@ -715,10 +746,10 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                             className={`flex-1 py-2.5 rounded-xl border transition-all text-center flex flex-col items-center justify-center gap-1 ${
                                                 isSelected 
                                                     ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 shadow-md scale-[1.03]' 
-                                                    : 'bg-zinc-950/60 border-white/[0.03] text-zinc-400 hover:text-white hover:bg-zinc-900'
+                                                    : 'bg-white/5 border-white/10 dark:border-white/5 text-zinc-400 hover:text-white hover:bg-white/10'
                                             }`}
                                         >
-                                            <span className="w-7 h-7 rounded-full bg-zinc-900 border border-white/[0.05] flex items-center justify-center font-black text-xs font-mono text-amber-500">
+                                            <span className="w-7 h-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center font-black text-xs font-mono text-amber-500">
                                                 {rec.letter}
                                             </span>
                                             <span className="text-[9px] font-black truncate max-w-[64px]">{rec.name.split(' ')[0]}</span>
@@ -730,7 +761,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
 
                         {/* Surah Dropdown Selector */}
                         <div className="relative z-10 flex flex-col gap-1.5">
-                            <span className="text-[9px] text-zinc-500 font-black">اختر السورة:</span>
+                            <span className="text-[9px] text-zinc-400 font-black">اختر السورة:</span>
                             <div className="relative w-full">
                                 <select 
                                     value={widgetSurah} 
@@ -738,7 +769,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                         const val = parseInt(e.target.value);
                                         setWidgetSurah(val);
                                     }}
-                                    className="w-full h-11 px-4 text-right pr-9 bg-zinc-950 text-xs font-black text-white border border-white/[0.05] rounded-xl outline-none focus:border-amber-500/30 appearance-none cursor-pointer"
+                                    className="w-full h-11 px-4 text-right pr-9 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-amber-500/30 appearance-none cursor-pointer text-white text-xs font-black"
                                 >
                                     {surahs.map((s) => (
                                         <option key={s.number} value={s.number} className="bg-zinc-950 text-white text-right">
@@ -765,7 +796,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     inlineAudioRef.current.currentTime = pos * widgetDuration;
                                     setWidgetCurrentTime(pos * widgetDuration);
                                 }}
-                                className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden cursor-pointer relative group"
+                                className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden cursor-pointer relative group border border-white/10"
                             >
                                 <div 
                                     className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-100" 
@@ -787,7 +818,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     if ('vibrate' in navigator) navigator.vibrate(5);
                                     setWidgetSurah(s => Math.max(1, s - 1));
                                 }}
-                                className="w-9 h-9 rounded-xl bg-zinc-950 border border-white/[0.03] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+                                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
                                 title="السورة السابقة"
                             >
                                 <ChevronRight size={18} />
@@ -814,7 +845,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                     if ('vibrate' in navigator) navigator.vibrate(5);
                                     setWidgetSurah(s => Math.min(114, s + 1));
                                 }}
-                                className="w-9 h-9 rounded-xl bg-zinc-950 border border-white/[0.03] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+                                className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all"
                                 title="السورة التالية"
                             >
                                 <ChevronLeft size={18} />
@@ -823,7 +854,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                     </motion.div>
 
                     {/* 4. Elegant Three-Segment Tabs Selector (Index / Saved / History) */}
-                    <div className="flex gap-1 p-1 bg-zinc-950/80 backdrop-blur-md border border-white/[0.05] rounded-2xl font-sans mt-2">
+                    <div className="flex gap-1.5 p-1.5 border border-white/20 dark:border-white/[0.05] bg-white/5 dark:bg-black/25 backdrop-blur-[25px] rounded-[1.5rem] font-sans mt-2 shadow-sm relative z-10">
                         {[
                             { id: 'surahs', label: 'الفهرس الشريف', icon: List },
                             { id: 'bookmarks', label: 'المحفوظات', icon: Heart },
@@ -837,7 +868,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 }}
                                 className={`relative flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
                                     activeTabSub === tab.id 
-                                        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-[0_4px_12px_rgba(16,185,129,0.25)]' 
+                                        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-[0_8px_20px_rgba(16,185,129,0.3)]' 
                                         : 'text-zinc-400 hover:text-white'
                                 }`}
                             >
@@ -858,7 +889,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                             >
                                 {/* Quick Access scroll tags */}
                                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs font-semibold font-sans">
-                                    <span className="text-[9px] text-zinc-500 whitespace-nowrap font-black uppercase mr-1">سريع:</span>
+                                    <span className="text-[9px] text-zinc-400 whitespace-nowrap font-black uppercase mr-1">سريع:</span>
                                     {[
                                         { s: 1, n: 'الفاتحة' },
                                         { s: 18, n: 'الكهف' },
@@ -871,7 +902,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                         <button
                                             key={sc.s}
                                             onClick={() => handleSurahClick(sc.s)}
-                                            className="px-3.5 py-1.5 bg-zinc-950 border border-white/[0.04] hover:border-emerald-500/30 rounded-full text-zinc-400 hover:text-emerald-400 text-[10px] font-black whitespace-nowrap active:scale-95 transition-all cursor-pointer shadow-sm"
+                                            className="px-3.5 py-1.5 bg-white/5 border border-white/10 hover:border-emerald-500/30 rounded-full text-zinc-400 hover:text-emerald-400 text-[10px] font-black whitespace-nowrap active:scale-95 transition-all cursor-pointer shadow-sm"
                                         >
                                             {sc.n}
                                         </button>
@@ -879,7 +910,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                 </div>
 
                                 {/* Custom Elegant Category Filter Bar */}
-                                <div className="grid grid-cols-4 gap-1 p-1 bg-zinc-950 border border-white/[0.03] rounded-xl font-sans text-[10px] font-black">
+                                <div className="grid grid-cols-4 gap-1.5 p-1.5 border border-white/20 dark:border-white/[0.05] bg-white/5 dark:bg-black/25 backdrop-blur-[25px] rounded-2xl font-sans text-[10px] font-black">
                                     {[
                                         { id: 'all', label: 'الكل' },
                                         { id: 'meccan', label: 'مكية' },
@@ -894,7 +925,7 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                             }}
                                             className={`py-2 rounded-lg text-center transition-all cursor-pointer ${
                                                 surahFilter === f.id 
-                                                    ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shadow-sm font-black' 
+                                                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-sm' 
                                                     : 'text-zinc-500 hover:text-zinc-300'
                                             }`}
                                         >
@@ -921,8 +952,11 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                                         animate={{ opacity: 1, y: 0 }}
                                                         key={surah.number}
                                                         onClick={() => handleSurahClick(surah.number)}
-                                                        className="w-full p-4 bg-gradient-to-l from-zinc-950/90 via-[#0e1217] to-zinc-950/90 border border-white/[0.04] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] cursor-pointer"
+                                                        className="w-full p-4 border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden cursor-pointer"
                                                     >
+                                                        {/* Specular reflections inside */}
+                                                        <div className="absolute top-1 left-4 right-4 h-[25%] bg-gradient-to-b from-white/15 to-transparent rounded-full opacity-50 pointer-events-none z-10 blur-[1px]" />
+                                                        
                                                         {/* Ambient Fluid Glow of Surah Specific Colors */}
                                                         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[22px]">
                                                             <div className={`absolute -right-10 -top-10 w-28 h-28 bg-gradient-to-br ${themeColors.blob1} blur-3xl opacity-[0.12] group-hover:opacity-[0.25] transition-opacity duration-500`} />
@@ -935,13 +969,13 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                                             {/* Star Index Design */}
                                                             <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
                                                                 {/* Pulsing Outer Ring */}
-                                                                <div className="absolute inset-0 rounded-full border border-dashed border-zinc-800 group-hover:border-amber-500/30 group-hover:rotate-45 transition-all duration-700" />
+                                                                <div className="absolute inset-0 rounded-full border border-dashed border-zinc-700 group-hover:border-amber-500/30 group-hover:rotate-45 transition-all duration-700" />
                                                                 {/* Inner Islamic Geometric Rub-el-Hizb Star */}
                                                                 <svg viewBox="0 0 100 100" className="absolute inset-1.5 w-9 h-9 text-zinc-900 fill-current transition-colors duration-300">
-                                                                    <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 stroke-zinc-800 stroke-[4] group-hover:stroke-amber-500/40" />
+                                                                    <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 dark:fill-black stroke-zinc-800 dark:stroke-zinc-700 stroke-[4] group-hover:stroke-amber-500/40" />
                                                                 </svg>
                                                                 {/* Glowing circle behind the text */}
-                                                                <div className="absolute w-6 h-6 rounded-full bg-zinc-950 border border-white/[0.05] group-hover:border-amber-500/30 flex items-center justify-center">
+                                                                <div className="absolute w-6 h-6 rounded-full bg-white/10 dark:bg-black border border-white/[0.08] group-hover:border-amber-500/30 flex items-center justify-center">
                                                                     <span className="text-[10px] font-mono font-black text-zinc-400 group-hover:text-amber-400 transition-colors">
                                                                         {formatNumber(surah.number)}
                                                                     </span>
@@ -979,14 +1013,14 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                                             {/* Left Side: Starting Page & Navigation Arrow */}
                                                             <div className="flex items-center gap-2 shrink-0">
                                                                 {/* Sleek luxury page tag */}
-                                                                <div className="bg-zinc-950/60 border border-white/[0.03] group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
+                                                                <div className="bg-white/5 border border-white/10 group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
                                                                     <span className="text-[7px] text-zinc-500 font-sans font-bold leading-none mb-0.5">الصفحة</span>
                                                                     <span className="text-xs font-black text-emerald-400 font-mono leading-none">
                                                                         {formatNumber(SURAH_START_PAGES[surah.number] || 1)}
                                                                     </span>
                                                                 </div>
                                                                 {/* Sleek navigation arrow */}
-                                                                <div className="w-8 h-8 rounded-lg bg-zinc-900/40 border border-white/[0.02] group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
+                                                                <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
                                                                     <ChevronLeft className="w-4 h-4" />
                                                                 </div>
                                                             </div>
@@ -1016,8 +1050,11 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                                     setSelectedPage(juz.page);
                                                     setReaderOpen(true);
                                                 }}
-                                                className="w-full p-4 bg-gradient-to-l from-zinc-950/90 via-[#0e1217] to-zinc-950/90 border border-white/[0.04] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] cursor-pointer"
+                                                className="w-full p-4 border border-white/30 dark:border-white/[0.08] bg-white/10 dark:bg-black/25 backdrop-blur-[35px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] hover:border-amber-500/25 rounded-[22px] flex items-center justify-between transition-all duration-300 group active:scale-[0.98] text-right relative overflow-hidden cursor-pointer"
                                             >
+                                                {/* Specular reflections inside */}
+                                                <div className="absolute top-1 left-4 right-4 h-[25%] bg-gradient-to-b from-white/15 to-transparent rounded-full opacity-50 pointer-events-none z-10 blur-[1px]" />
+
                                                 {/* Ambient fluid glow of emerald */}
                                                 <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-[22px]">
                                                     <div className="absolute -right-10 -top-10 w-28 h-28 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 blur-3xl opacity-[0.12] group-hover:opacity-[0.25] transition-opacity duration-500" />
@@ -1029,9 +1066,9 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
                                                     <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
                                                         <div className="absolute inset-0 rounded-full border border-dashed border-zinc-800 group-hover:border-amber-500/30 group-hover:rotate-45 transition-all duration-700" />
                                                         <svg viewBox="0 0 100 100" className="absolute inset-1.5 w-9 h-9 text-zinc-900 fill-current transition-colors duration-300">
-                                                            <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 stroke-zinc-800 stroke-[4] group-hover:stroke-amber-500/40" />
+                                                            <path d="M 50,0 L 64,14 L 85,15 L 86,36 L 100,50 L 86,64 L 85,85 L 64,86 L 50,100 L 36,86 L 15,85 L 14,64 L 0,50 L 14,36 L 15,15 L 36,14 Z" className="fill-zinc-900 dark:fill-black stroke-zinc-800 dark:stroke-zinc-700 stroke-[4] group-hover:stroke-amber-500/40" />
                                                         </svg>
-                                                        <div className="absolute w-6 h-6 rounded-full bg-zinc-950 border border-white/[0.05] group-hover:border-amber-500/30 flex items-center justify-center">
+                                                        <div className="absolute w-6 h-6 rounded-full bg-white/10 dark:bg-black border border-white/[0.08] group-hover:border-amber-500/30 flex items-center justify-center">
                                                             <span className="text-[10px] font-mono font-black text-zinc-400 group-hover:text-amber-400 transition-colors">
                                                                 {formatNumber(juz.number)}
                                                             </span>
@@ -1049,13 +1086,13 @@ const QuranTab: React.FC<QuranTabProps> = ({ setTabBarVisible, targetSurph, targ
 
                                                     {/* Left Side starting page & arrow */}
                                                     <div className="flex items-center gap-2 shrink-0">
-                                                        <div className="bg-zinc-950/60 border border-white/[0.03] group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
+                                                        <div className="bg-white/5 border border-white/10 group-hover:border-amber-500/30 rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[50px] transition-colors">
                                                             <span className="text-[7px] text-zinc-500 font-sans font-bold leading-none mb-0.5">الصفحة</span>
                                                             <span className="text-xs font-black text-emerald-400 font-mono leading-none">
                                                                 {formatNumber(juz.page)}
                                                             </span>
                                                         </div>
-                                                        <div className="w-8 h-8 rounded-lg bg-zinc-900/40 border border-white/[0.02] group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
+                                                        <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 group-hover:border-amber-500/20 flex items-center justify-center text-zinc-500 group-hover:text-amber-400 group-hover:bg-amber-500/5 group-hover:-translate-x-0.5 transition-all duration-300">
                                                             <ChevronLeft className="w-4 h-4" />
                                                         </div>
                                                     </div>

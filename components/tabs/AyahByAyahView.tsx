@@ -364,10 +364,7 @@ const AyahByAyahView: React.FC<AyahByAyahViewProps> = ({
                                                     className={`text-right font-amiri leading-[2.6] transition-all duration-700 ease-out select-text ${
                                                         isZenMode
                                                         ? (isPlaying ? 'text-[2.75rem] text-black dark:text-white' : 'text-[2.5rem] text-gray-800 dark:text-gray-300')
-                                                        : (settings.isSeniorMode 
-                                                            ? (isPlaying ? 'text-5xl text-black' : 'text-4xl text-black/80')
-                                                            : (isPlaying ? 'text-4xl md:text-[2.75rem] text-black dark:text-white' : 'text-3xl md:text-4xl text-[var(--mushaf-text)]/90')
-                                                        )
+                                                        : (isPlaying ? 'text-4xl md:text-[2.75rem] text-black dark:text-white' : 'text-3xl md:text-4xl text-[var(--mushaf-text)]/90')
                                                     }`}
                                                     style={{ direction: 'rtl' }}
                                                 >

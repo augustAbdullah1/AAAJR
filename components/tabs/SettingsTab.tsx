@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Clock, Info, ChevronLeft, ChevronRight, Trash2, AlertTriangle, Eye, 
-    Palette, Vibrate, Volume2, Globe, Type, Smartphone, Check, Settings2, Zap, Monitor, Sparkles, Activity, LayoutGrid
+    Palette, Vibrate, Volume2, Globe, Type, Smartphone, Check, Settings2, Zap, Monitor, Sparkles, Activity, LayoutGrid, Upload, Sliders
 } from 'lucide-react';
 import type { Settings, Profile } from '../../types';
 import { logActivity } from '../../services/activityService';
@@ -16,34 +16,74 @@ interface SettingsTabProps {
     profile: Profile;
     setProfile: React.Dispatch<React.SetStateAction<Profile>>;
     onOpenAbout?: () => void;
-    onOpenWidgets?: () => void;
     onOpenHiddenLab?: () => void;
 }
 
 // Reusable Glass Section Component
-const GlassSection = ({ title, icon: Icon, children, isEnglish }: { title: string, icon: any, children: React.ReactNode, isEnglish?: boolean }) => (
-    <motion.div 
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        className="mb-6 relative"
-    >
-        <div className={`flex items-center gap-2 mb-3 px-2 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-            <div className="w-6.5 h-6.5 rounded-xl bg-white/10 dark:bg-black/30 border border-white/20 dark:border-white/5 flex items-center justify-center text-[var(--theme-accent)] shadow-sm">
-                <Icon size={14} strokeWidth={2.5} />
+const GlassSection = ({ title, icon: Icon, children, isEnglish, settings }: { title: string, icon: any, children: React.ReactNode, isEnglish?: boolean, settings: Settings }) => {
+    const blurValue = settings.tabBarBlur !== undefined ? settings.tabBarBlur : 24;
+    const opacityValue = settings.tabBarOpacity !== undefined ? settings.tabBarOpacity : 30;
+    const glassValue = settings.tabBarGlass !== undefined ? settings.tabBarGlass : 20;
+    const frostedValue = settings.tabBarFrosted !== undefined ? settings.tabBarFrosted : 15;
+    const borderRadiusValue = settings.tabBarBorderRadius !== undefined ? settings.tabBarBorderRadius : 99;
+    const borderIntensityValue = settings.tabBarBorderIntensity !== undefined ? settings.tabBarBorderIntensity : 8;
+
+    const computedRadius = borderRadiusValue === 99 ? '28px' : `${borderRadiusValue}px`;
+
+    return (
+        <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-6 relative"
+        >
+            <div className={`flex items-center gap-2 mb-3 px-2 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
+                <div 
+                    className="w-7 h-7 rounded-xl flex items-center justify-center text-[var(--theme-accent)] shadow-sm backdrop-blur-md"
+                    style={{
+                        background: 'rgba(255, 255, 255, 0.08)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)'
+                    }}
+                >
+                    <Icon size={14} strokeWidth={2.5} />
+                </div>
+                <h3 className="text-xs font-black tracking-wide text-[var(--card-text)]">{title}</h3>
             </div>
-            <h3 className="text-xs font-black tracking-wide text-[var(--card-text)]">{title}</h3>
-        </div>
-        <div className="rounded-[2rem] bg-white/10 dark:bg-black/25 border border-white/30 dark:border-white/[0.08] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3),_inset_0_4px_12px_rgba(255,255,255,0.15)] backdrop-blur-[35px] overflow-hidden relative">
-            {/* Highly-realistic Liquid Glass frosted specular reflections */}
-            <div className="absolute top-1 left-6 right-6 h-[20%] bg-gradient-to-b from-white/20 to-transparent rounded-full opacity-60 pointer-events-none blur-[1px] -z-10" />
-            <div className="absolute inset-2 border-t border-l border-white/20 rounded-[1.8rem] opacity-40 pointer-events-none blur-[0.5px] -z-10" />
-            <div className="relative z-10">
-                {children}
+            <div 
+                className="shadow-[0_15px_35px_rgba(0,0,0,0.5)] overflow-hidden relative transition-all duration-300"
+                style={{
+                    backdropFilter: `blur(${blurValue}px)`,
+                    WebkitBackdropFilter: `blur(${blurValue}px)`,
+                    background: `rgba(9, 9, 11, ${opacityValue / 100})`,
+                    borderRadius: computedRadius,
+                    border: `1px solid rgba(255, 255, 255, ${borderIntensityValue / 100})`
+                }}
+            >
+                {/* Highly-realistic Liquid Glass frosted specular reflections */}
+                {glassValue > 0 && (
+                    <div 
+                        className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+                        style={{
+                            opacity: glassValue / 100,
+                            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.04) 100%)'
+                        }}
+                    />
+                )}
+                {frostedValue > 0 && (
+                    <div 
+                        className="absolute inset-0 pointer-events-none transition-opacity duration-300 mix-blend-overlay"
+                        style={{
+                            backgroundColor: `rgba(255, 255, 255, ${frostedValue / 200})`
+                        }}
+                    />
+                )}
+                <div className="relative z-10">
+                    {children}
+                </div>
             </div>
-        </div>
-    </motion.div>
-);
+        </motion.div>
+    );
+};
 
 // Reusable Glass Row Component
 const GlassRow = ({ icon: Icon, title, subtitle, action, onClick, isEnglish }: { icon: any, title: string, subtitle?: string, action?: React.ReactNode, onClick?: () => void, isEnglish?: boolean }) => (
@@ -84,7 +124,7 @@ const GlassSwitch = ({ checked, onChange }: { checked: boolean, onChange: (v: bo
     </div>
 );
 
-const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings, profile, setProfile, onOpenAbout, onOpenWidgets, onOpenHiddenLab }) => {
+const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings, profile, setProfile, onOpenAbout, onOpenHiddenLab }) => {
     const t = useTranslation();
     const isEnglish = settings.language === 'en';
     const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -200,7 +240,7 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
             <div className="flex-grow overflow-y-auto px-4 pt-4 pb-32 no-scrollbar relative z-10 w-full max-w-lg mx-auto flex flex-col justify-start">
                 
                 {/* Visuals & Appearance */}
-                <GlassSection title={t('visuals')} icon={Palette} isEnglish={isEnglish}>
+                <GlassSection title={t('visuals')} icon={Palette} isEnglish={isEnglish} settings={settings}>
                     <GlassRow 
                         icon={Globe} 
                         title={t('language')} 
@@ -295,17 +335,11 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
                         }
                     />
 
-                    <GlassRow 
-                        icon={Sparkles} 
-                        title={isEnglish ? 'Simplified Senior Mode' : 'الوضع المبسط'} 
-                        subtitle={isEnglish ? 'Enlarge buttons and enable high-contrast theme' : 'تكبير الخطوط والأزرار وتنشيط الثيم عالي التباين لكبار السن'}
-                        isEnglish={isEnglish}
-                        action={<GlassSwitch checked={!!settings.isSeniorMode} onChange={(v) => handleSettingChange('isSeniorMode', v, 'الوضع المبسط')} />}
-                    />
+
                 </GlassSection>
 
                 {/* Performance & Efficiency */}
-                <GlassSection title={isEnglish ? 'Performance & Speed' : 'الأداء والسرعة'} icon={Zap} isEnglish={isEnglish}>
+                <GlassSection title={isEnglish ? 'Performance & Speed' : 'الأداء والسرعة'} icon={Zap} isEnglish={isEnglish} settings={settings}>
                     <GlassRow 
                         icon={Monitor} 
                         title={isEnglish ? 'Reduced Motion' : 'الوضع المخفف'} 
@@ -338,7 +372,7 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
                 </GlassSection>
 
                 {/* Haptics & Sound */}
-                <GlassSection title={isEnglish ? 'Sound & Haptic' : 'الصوت والاهتزاز'} icon={Smartphone} isEnglish={isEnglish}>
+                <GlassSection title={isEnglish ? 'Sound & Haptic' : 'الصوت والاهتزاز'} icon={Smartphone} isEnglish={isEnglish} settings={settings}>
                     <GlassRow 
                         icon={Volume2} 
                         title={isEnglish ? 'Sound Effects' : 'المؤثرات الصوتية'} 
@@ -355,265 +389,8 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ onBack, settings, setSettings
                     />
                 </GlassSection>
 
-                {/* Android & Samsung Now Bar Integration */}
-                <GlassSection title={isEnglish ? 'Android & Samsung Now Bar Integration' : 'تكامل أندرويد ولوحة Now Bar لأجهزة Samsung'} icon={Smartphone} isEnglish={isEnglish}>
-                    <div className="p-4 bg-emerald-500/5 dark:bg-emerald-500/10 border-b border-[var(--card-border)]">
-                        <div className={`flex items-center gap-2 mb-1.5 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                            <span className="flex h-2 w-2 relative">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                            </span>
-                            <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">
-                                {isEnglish ? 'Samsung Now Bar v6.1 Protocol Decoded' : 'فك تشفير بروتوكول Samsung Now Bar v6.1'}
-                            </span>
-                        </div>
-                        <p className={`text-[10px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold ${isEnglish ? 'text-left' : 'text-right'}`}>
-                            {isEnglish 
-                                ? 'The One UI Now Bar protocol has been integrated to link the Ajar app with the smart notification panel and Always On Display (AOD) in Samsung phones. The app broadcasts prayer times automatically in the background via enhanced Android broadcast services.'
-                                : 'تم دمج بروتوكول One UI Now Bar لربط تطبيق آجر مع لوحة الإشعارات الذكية والشاشة الدائمة (AOD) في هواتف سامسونج. يتيح التطبيق بث مواقيت الصلاة تلقائيًا في الخلفية عبر خدمات البث المحسنة لنظام أندرويد.'}
-                        </p>
-                    </div>
-
-                    <GlassRow 
-                        icon={Smartphone} 
-                        title={isEnglish ? 'Enable Samsung Now Bar' : 'تفعيل ميزة Samsung Now Bar'} 
-                        subtitle={isEnglish ? 'Show prayer times and dhikr directly on the Samsung smart panel' : 'عرض مواقيت الصلاة والأذكار مباشرة في لوحة سامسونج الذكية'}
-                        isEnglish={isEnglish}
-                        action={<GlassSwitch checked={!!settings.samsungNowBarEnabled} onChange={(v) => handleSettingChange('samsungNowBarEnabled', v, 'تفعيل Samsung Now Bar')} />}
-                    />
-
-                    {settings.samsungNowBarEnabled && (
-                        <motion.div 
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="overflow-hidden bg-black/[0.08] dark:bg-black/40 border-b border-[var(--card-border)]"
-                        >
-                            <GlassRow 
-                                icon={Palette} 
-                                title={isEnglish ? 'Now Bar Theme' : 'نمط تصميم الـ Now Bar'} 
-                                subtitle={isEnglish ? 'Choose the visual theme of the permanent panel' : 'اختر السمة اللونية للوحة الدائمة'}
-                                isEnglish={isEnglish}
-                                action={
-                                    <select
-                                        value={settings.nowBarDesignStyle || 'emerald_luxury'}
-                                        onChange={(e) => handleSettingChange('nowBarDesignStyle', e.target.value as any, 'تصميم الـ Now Bar')}
-                                        className="bg-[var(--card-bg)] border border-[var(--card-border)] text-[10px] font-black text-[var(--card-text)] rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50 appearance-none shadow-sm cursor-pointer text-center min-w-[110px]"
-                                    >
-                                        <option value="emerald_luxury">{isEnglish ? 'Royal Emerald 🍃' : 'الزمرد الملكي 🍃'}</option>
-                                        <option value="golden_glow">{isEnglish ? 'Golden Glow ✨' : 'التوهج الذهبي ✨'}</option>
-                                        <option value="deep_mystic">{isEnglish ? 'Deep Mystic 🌌' : 'الغموض العميق 🌌'}</option>
-                                        <option value="glass_transparent">{isEnglish ? 'Clear Glass ❄️' : 'الزجاج الشفاف ❄️'}</option>
-                                    </select>
-                                }
-                            />
-
-                            <GlassRow 
-                                icon={Clock} 
-                                title={isEnglish ? 'Notification Theme' : 'نمط تصميم الإشعار'} 
-                                subtitle={isEnglish ? 'Customize the visual layout of prayer notifications' : 'تخصيص شكل إشعار مواقيت الصلاة والعداد الدائم'}
-                                isEnglish={isEnglish}
-                                action={
-                                    <select
-                                        value={settings.notificationDesignStyle || 'aurora_glow'}
-                                        onChange={(e) => handleSettingChange('notificationDesignStyle', e.target.value as any, 'تصميم الإشعار')}
-                                        className="bg-[var(--card-bg)] border border-[var(--card-border)] text-[10px] font-black text-[var(--card-text)] rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50 appearance-none shadow-sm cursor-pointer text-center min-w-[110px]"
-                                    >
-                                        <option value="aurora_glow">{isEnglish ? 'Aurora Glow 🪐' : 'وهج الأورورا 🪐'}</option>
-                                        <option value="elegant_compact">{isEnglish ? 'Elegant Compact 📱' : 'مدمج أنيق 📱'}</option>
-                                        <option value="vibrant_expanded">{isEnglish ? 'Vibrant Expanded ⚡' : 'مفصل نابض ⚡'}</option>
-                                        <option value="classic_card">{isEnglish ? 'Classic Card 🎴' : 'بطاقة كلاسيكية 🎴'}</option>
-                                    </select>
-                                }
-                            />
-
-                            <GlassRow 
-                                icon={Clock} 
-                                title={isEnglish ? 'Show Remaining Time' : 'عرض الوقت المتبقي'} 
-                                subtitle={isEnglish ? 'Show countdown timer for the upcoming prayer' : 'إظهار مؤقت تنازلي بالدقائق للصلاة القادمة'}
-                                isEnglish={isEnglish}
-                                action={<GlassSwitch checked={!!settings.nowBarShowRemaining} onChange={(v) => handleSettingChange('nowBarShowRemaining', v, 'عرض الوقت المتبقي')} />}
-                            />
-
-                            <GlassRow 
-                                icon={Volume2} 
-                                title={isEnglish ? 'Smart Audio Alert' : 'التنبيه الصوتي الذكي'} 
-                                subtitle={isEnglish ? 'Unique alert sound for the smart panel' : 'صوت التنبيه الفريد للوحة الذكية'}
-                                isEnglish={isEnglish}
-                                action={
-                                    <select
-                                        value={settings.nowBarSoundAlert || 'athan_short'}
-                                        onChange={(e) => handleSettingChange('nowBarSoundAlert', e.target.value as any, 'التنبيه الصوتي الذكي')}
-                                        className="bg-[var(--card-bg)] border border-[var(--card-border)] text-[10px] font-black text-[var(--card-text)] rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50 appearance-none shadow-sm cursor-pointer text-center min-w-[110px]"
-                                    >
-                                        <option value="none">{isEnglish ? 'Silent' : 'بدون صوت'}</option>
-                                        <option value="beep">{isEnglish ? 'Soft Beep' : 'رنين خفيف'}</option>
-                                        <option value="chime">{isEnglish ? 'Soft Chime' : 'جرس ناعم'}</option>
-                                        <option value="athan_short">{isEnglish ? 'Short Takbeer' : 'تكبيرات خاشعة'}</option>
-                                    </select>
-                                }
-                            />
-
-                            {/* Beautiful Dynamic Phone Preview Container */}
-                            <div className="p-4 border-t border-[var(--card-border)] bg-zinc-950/95 flex flex-col items-center">
-                                <span className="text-[10px] font-black text-emerald-400 mb-3 block text-center uppercase tracking-wider">
-                                    {isEnglish ? '🔴 Live Interactive Preview (Phone Screen)' : '🔴 معاينة تفاعلية حية (شاشة الهاتف)'}
-                                </span>
-
-                                <div className="flex gap-2 mb-4 w-full justify-center">
-                                    <button 
-                                        type="button"
-                                        onClick={() => setPreviewType('nowbar')}
-                                        className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all ${previewType === 'nowbar' ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' : 'bg-white/5 text-zinc-400 hover:text-white'}`}
-                                    >
-                                        {isEnglish ? 'Now Bar (Lock Screen)' : 'لوحة Now Bar (قفل الشاشة)'}
-                                    </button>
-                                    <button 
-                                        type="button"
-                                        onClick={() => setPreviewType('notification')}
-                                        className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all ${previewType === 'notification' ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' : 'bg-white/5 text-zinc-400 hover:text-white'}`}
-                                    >
-                                        {isEnglish ? 'Ongoing Notification' : 'تصميم الإشعار الدائم'}
-                                    </button>
-                                </div>
-
-                                {/* Phone Mockup Shell */}
-                                <div className="w-full max-w-[270px] h-[210px] rounded-[36px] border-[6px] border-zinc-800 bg-black overflow-hidden relative shadow-2xl flex flex-col items-center justify-start select-none font-sans">
-                                    {/* Phone Camera Notch */}
-                                    <div className="w-16 h-3.5 bg-zinc-800 rounded-b-xl absolute top-0 z-30 flex items-center justify-center">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-black" />
-                                    </div>
-
-                                    {/* Mock Phone Status Bar */}
-                                    <div className="w-full h-5 px-5 pt-1 flex justify-between items-center text-[8px] text-zinc-400 relative z-20 font-mono">
-                                        <span>{isEnglish ? '12:34 PM' : '١٢:٣٤ م'}</span>
-                                        <div className="flex items-center gap-1">
-                                            <span>LTE</span>
-                                            <span className="w-3.5 h-2 bg-zinc-500 rounded-sm inline-block" />
-                                        </div>
-                                    </div>
-
-                                    {previewType === 'nowbar' ? (
-                                        /* Now Bar lockscreen mockup */
-                                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center relative z-10 bg-zinc-950/95 text-white">
-                                            <div className="text-[16px] font-black tracking-tight mb-0.5 font-mono">12:34</div>
-                                            <div className="text-[7px] text-zinc-400 font-bold mb-3 font-sans">
-                                                {isEnglish ? 'Thursday, June 25' : 'الخميس، ٢٥ يونيو'}
-                                            </div>
-
-                                            {/* Simulated Now Bar Card */}
-                                            <motion.div 
-                                                key={settings.nowBarDesignStyle}
-                                                initial={{ scale: 0.95, opacity: 0 }}
-                                                animate={{ scale: 1, opacity: 1 }}
-                                                className={`w-full p-2.5 rounded-2xl border ${getNowBarStyles(settings.nowBarDesignStyle || 'emerald_luxury')} ${isEnglish ? 'text-left flex-row-reverse' : 'text-right flex-row'} relative overflow-hidden flex items-center justify-between shadow-lg`}
-                                            >
-                                                <div className={`flex flex-col z-10 ${isEnglish ? 'text-left' : 'text-right'}`}>
-                                                    <span className="text-[7px] opacity-75 font-black uppercase tracking-wider">Samsung Now Bar</span>
-                                                    <span className="text-[10px] font-black font-amiri text-white mt-0.5">
-                                                        {isEnglish ? 'Asr: 3:15 PM' : 'العصر: ٣:١٥ م'}
-                                                    </span>
-                                                    {settings.nowBarShowRemaining && (
-                                                        <span className="text-[7px] text-amber-300 font-bold mt-0.5 animate-pulse">
-                                                            {isEnglish ? '2h 41m remaining' : 'يتبقى ساعتان و ٤١ دقيقة'}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex flex-col items-center shrink-0 z-10">
-                                                    <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-white border border-white/10 shadow-inner">
-                                                        <Clock size={12} className="text-emerald-400" />
-                                                    </div>
-                                                </div>
-                                            </motion.div>
-                                            
-                                            <span className="text-[6px] text-zinc-500 font-bold mt-3">
-                                                {isEnglish ? 'Swipe to unlock or customize panel' : 'اسحب لفتح القفل أو تخصيص اللوحة'}
-                                            </span>
-                                        </div>
-                                    ) : (
-                                        /* Notification center mockup */
-                                        <div className="w-full h-full flex flex-col items-start justify-start p-3 bg-zinc-950 text-white relative z-10 overflow-y-auto no-scrollbar">
-                                            <div className="text-[7px] text-zinc-500 font-black mb-2 uppercase tracking-wide">
-                                                {isEnglish ? 'Active Notification Center' : 'مركز الإشعارات النشطة'}
-                                            </div>
-                                            
-                                            {/* Custom Notification Item */}
-                                            <motion.div 
-                                                key={settings.notificationDesignStyle}
-                                                initial={{ y: 5, opacity: 0 }}
-                                                animate={{ y: 0, opacity: 1 }}
-                                                className={`w-full p-2.5 rounded-2xl border ${getNotificationStyles(settings.notificationDesignStyle || 'aurora_glow')} text-start relative overflow-hidden flex flex-col justify-between shadow-md`}
-                                            >
-                                                <div className={`flex items-center justify-between w-full mb-1 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                                                    <div className={`flex items-center gap-1 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                                        <span className="text-[7px] font-black text-white/90">
-                                                            {isEnglish ? 'Ajar • Next Prayer' : 'آجر • الصلاة القادمة'}
-                                                        </span>
-                                                    </div>
-                                                    <span className="text-[6px] text-white/50 font-bold">
-                                                        {isEnglish ? 'Now' : 'الآن'}
-                                                    </span>
-                                                </div>
-
-                                                <div className={`flex justify-between items-center mt-1 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                                                    <div className={isEnglish ? 'text-left' : 'text-right'}>
-                                                        <h5 className="text-[9px] font-black font-amiri text-white">
-                                                            {isEnglish ? 'Maghrib • 6:55 PM' : 'صلاة المغرب • ٦:٥٥ م'}
-                                                        </h5>
-                                                        <p className="text-[6px] text-white/70 font-semibold leading-tight">
-                                                            {isEnglish ? 'Live prayer tracking & Hijri calendar' : 'بث مباشر للمواقيت والتقويم الهجري'}
-                                                        </p>
-                                                    </div>
-                                                    <div className="shrink-0">
-                                                        <span className="text-[6px] bg-white/20 text-white border border-white/20 px-1.5 py-0.5 rounded-md font-mono">
-                                                            {isEnglish ? 'Daily Wird' : 'الورد اليومي'}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </motion.div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-
-                    {/* Android Compilation Readiness Info */}
-                    <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50 border-t border-[var(--card-border)] flex flex-col gap-2">
-                        <h4 className={`text-xs font-black text-[var(--card-text)] flex items-center gap-1.5 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                            <span className="p-1 rounded-md bg-emerald-500/10 text-emerald-500">🤖</span>
-                            <span>{isEnglish ? 'Android Export Readiness' : 'جاهزية التصدير لهواتف Android'}</span>
-                        </h4>
-                        <p className={`text-[10px] text-[var(--card-text-muted)] leading-relaxed font-bold ${isEnglish ? 'text-left' : 'text-right'}`}>
-                            {isEnglish 
-                                ? 'Ajar is fully pre-configured to be packaged with Capacitor or Cordova to output a native APK, supporting advanced haptics, geolocation, and offline storage.' 
-                                : 'تطبيق آجر مهيأ بالكامل ليتم تغليفه بـ <span className="text-emerald-500">Capacitor</span> أو <span className="text-emerald-500">Cordova</span> لإنتاج ملف <span className="font-mono">APK</span> أصيل يدعم الاهتزاز المتقدم والموقع الجغرافي وحفظ البيانات محليًا دون انترنت.'}
-                        </p>
-                        <div className={`flex items-center gap-2 mt-1 ${isEnglish ? 'flex-row' : 'flex-row-reverse'}`}>
-                            <span className="text-[8px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 rounded-md">
-                                {isEnglish ? 'Capacitor Config: Ready' : 'Capacitor config: جاهز'}
-                            </span>
-                            <span className="text-[8px] font-black bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-md">
-                                {isEnglish ? 'manifest.json: Ready' : 'manifest.json: جاهز'}
-                            </span>
-                        </div>
-                    </div>
-                </GlassSection>
-
                 {/* Data & Privacy */}
-                <GlassSection title={isEnglish ? 'About App & Data' : 'حول التطبيق والبيانات'} icon={Info} isEnglish={isEnglish}>
-                    {onOpenWidgets && (
-                        <GlassRow 
-                            icon={LayoutGrid} 
-                            title={isEnglish ? 'Widgets Gallery' : 'معرض الودجت'} 
-                            subtitle={isEnglish ? 'Add widgets to your device home screen' : 'إضافة ودجت لشاشة هاتفك الرئيسية'}
-                            onClick={onOpenWidgets}
-                            isEnglish={isEnglish}
-                            action={isEnglish ? <ChevronRight size={16} className="text-[var(--card-text-muted)]" /> : <ChevronLeft size={16} className="text-[var(--card-text-muted)]" />}
-                        />
-                    )}
-
+                <GlassSection title={isEnglish ? 'About App & Data' : 'حول التطبيق والبيانات'} icon={Info} isEnglish={isEnglish} settings={settings}>
                     {onOpenAbout && (
                         <GlassRow 
                             icon={Info} 
