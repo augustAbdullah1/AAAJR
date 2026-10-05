@@ -120,7 +120,7 @@ const ArafahSection: React.FC<ArafahSectionProps> = ({ isOpen, onClose }) => {
                                         initial={{ opacity: 0, x: 20 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         transition={{ delay: idx * 0.1 }}
-                                        className="p-6 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] flex gap-5 items-start text-right"
+                                        className="p-6 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] flex gap-5 items-start text-start"
                                     >
                                         <div className="flex-1 space-y-1">
                                             <h5 className="font-black text-lg font-amiri text-[var(--card-text)]">{benefit.title}</h5>

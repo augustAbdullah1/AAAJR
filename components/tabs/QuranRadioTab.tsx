@@ -1,12 +1,14 @@
-import BackButton from '../ui/BackButton';
-import { UnifiedHeader } from '../ui/UnifiedHeader';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-    ChevronRight, Play, Pause, Volume2, VolumeX, Radio, Search, Heart, 
-    Share2, Shuffle, RefreshCw, Clock, Sparkles, Sliders, Music, Check, X
+    Radio, Search, Heart, Play, Pause, Volume2, VolumeX, 
+    Clock, Sparkles, Share2, Sliders, Music, Check, X, 
+    Moon, ShieldCheck, Zap, RefreshCw, AlertCircle, Headphones, History,
+    Signal, Mic2, BookOpen, ChevronRight, Bookmark
 } from 'lucide-react';
-import { useTranslation, useNumberFormatter } from '../../translations';
+import { UnifiedHeader } from '../ui/UnifiedHeader';
+import { FinderSearch } from '../ui/FinderSearch';
+import { useTranslation, useNumberFormatter, toArabicNumerals } from '../../translations';
 import { logActivity } from '../../services/activityService';
 import type { Profile, Settings } from '../../types';
 
@@ -18,29 +20,31 @@ interface RadioStation {
 }
 
 interface QuranRadioTabProps {
-    onBack: () => void;
-    profile: Profile;
-    setProfile: React.Dispatch<React.SetStateAction<Profile>>;
+    onBack?: () => void;
+    profile?: Profile;
+    setProfile?: React.Dispatch<React.SetStateAction<Profile>>;
     settings: Settings;
 }
 
-const popularStationIds = [1, 2, 128, 55, 33, 111, 115];
+const popularStationIds = [1, 2, 128, 55, 33, 111, 115, 6, 7, 4];
 
-const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfile, settings }) => {
-    const t = useTranslation();
+export const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfile, settings }) => {
+    const is3D = false;
+    const isEnglish = settings.language === 'en';
     const formatNumber = useNumberFormatter(settings);
+
     const [stations, setStations] = useState<RadioStation[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
-    const [activeCategory, setActiveCategory] = useState<'all' | 'favorites' | 'history' | 'popular' | 'reciters'>('all');
+    const [activeCategory, setActiveCategory] = useState<'all' | 'popular' | 'reciters' | 'general' | 'favorites' | 'history'>('all');
     
     // Playback state
-    const [playing, setPlaying] = useState<number | null>(null);
+    const [playingStation, setPlayingStation] = useState<RadioStation | null>(null);
+    const [isPlaying, setIsPlaying] = useState(false);
     const [volume, setVolume] = useState(0.85);
     const [isMuted, setIsMuted] = useState(false);
-    const [listeningSessionDuration, setListeningSessionDuration] = useState(0);
-    const [totalListeningMinutes, setTotalListeningMinutes] = useState(0);
     const [buffering, setBuffering] = useState(false);
+    const [showVolumeSlider, setShowVolumeSlider] = useState(false);
 
     // Sleep Timer states
     const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
@@ -64,98 +68,34 @@ const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfi
         }
     });
 
-    // Ambient notifications / Toast
+    // Toast notifications
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
     const sleepIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-    // Save favorites
+    // Sync localStorage
     useEffect(() => {
         localStorage.setItem('ajar_radio_favorites', JSON.stringify(favorites));
     }, [favorites]);
 
-    // Save history
     useEffect(() => {
         localStorage.setItem('ajar_radio_history', JSON.stringify(listeningHistory));
     }, [listeningHistory]);
 
-    // Read total listening minutes initially
-    useEffect(() => {
-        const loadStats = () => {
-            try {
-                const globalData = localStorage.getItem('quranUserData_v3');
-                if (globalData) {
-                    const parsed = JSON.parse(globalData);
-                    setTotalListeningMinutes(parsed?.stats?.totalListeningMinutes || 0);
-                }
-            } catch (err) {
-                console.error("Failed to load global listening stats:", err);
-            }
-        };
-        loadStats();
-    }, []);
-
-    // Sync volume setting to audio element
-    useEffect(() => {
-        if (audioRef.current) {
-            audioRef.current.volume = isMuted ? 0 : volume;
-        }
-    }, [volume, isMuted]);
-
-    // Track active listening seconds/minutes
-    useEffect(() => {
-        let interval: NodeJS.Timeout;
-        if (playing) {
-            interval = setInterval(() => {
-                setListeningSessionDuration(prev => {
-                    const next = prev + 1;
-                    if (next % 60 === 0) {
-                        try {
-                            const localDataRaw = localStorage.getItem('quranUserData_v3');
-                            if (localDataRaw) {
-                                const data = JSON.parse(localDataRaw);
-                                if (!data.stats) {
-                                    data.stats = { totalReadingMinutes: 0, totalListeningMinutes: 0, surahsCompleted: 0, ayahsRead: 0 };
-                                }
-                                const currentMinutes = (data.stats.totalListeningMinutes || 0) + 1;
-                                data.stats.totalListeningMinutes = currentMinutes;
-                                localStorage.setItem('quranUserData_v3', JSON.stringify(data));
-                                setTotalListeningMinutes(currentMinutes);
-                            }
-                        } catch (e) {
-                            console.error("Error saving global stats:", e);
-                        }
-                    }
-                    return next;
-                });
-            }, 1000);
-        } else {
-            setListeningSessionDuration(0);
-        }
-        return () => clearInterval(interval);
-    }, [playing]);
-
-    const formatDuration = (sec: number): string => {
-        const m = Math.floor(sec / 60);
-        const s = sec % 60;
-        return `${formatNumber(m)}:${formatNumber(s.toString().padStart(2, '0'))}`;
-    };
-
     const showToast = (message: string) => {
         setToastMessage(message);
-        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = setTimeout(() => {
-            setToastMessage(null);
-        }, 3000);
+        setTimeout(() => setToastMessage(null), 3200);
     };
 
     // Sleep Timer countdown
     useEffect(() => {
-        if (sleepMinutes !== null && playing) {
+        if (sleepMinutes !== null && isPlaying) {
             setSleepTimeRemaining(sleepMinutes * 60);
-            showToast(`سأقوم بإغلاق الإذاعة تلقائياً بعد ${formatNumber(sleepMinutes)} دقيقة`);
+            showToast(isEnglish 
+                ? `Broadcast will automatically pause in ${formatNumber(sleepMinutes)} minutes` 
+                : `سيتم إيقاف البث تلقائياً بعد ${formatNumber(sleepMinutes)} دقيقة`
+            );
             
             if (sleepIntervalRef.current) clearInterval(sleepIntervalRef.current);
             
@@ -166,15 +106,15 @@ const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfi
                         if (audioRef.current) {
                             audioRef.current.pause();
                         }
-                        setPlaying(null);
+                        setIsPlaying(false);
                         setSleepMinutes(null);
-                        showToast("توقف الإيقاف المؤقت للراحة والنوم الآن.");
+                        showToast(isEnglish ? "Radio stopped for sleep rest" : "تم إيقاف الإذاعة تلقائياً لوقت النوم");
                         return null;
                     }
                     return prev - 1;
                 });
             }, 1000);
-        } else if (!playing) {
+        } else if (!isPlaying) {
             if (sleepIntervalRef.current) clearInterval(sleepIntervalRef.current);
             setSleepMinutes(null);
             setSleepTimeRemaining(null);
@@ -183,19 +123,19 @@ const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfi
         return () => {
             if (sleepIntervalRef.current) clearInterval(sleepIntervalRef.current);
         };
-    }, [sleepMinutes, playing]);
+    }, [sleepMinutes, isPlaying]);
 
     const fetchStations = async () => {
         try {
             setLoading(true);
             const response = await fetch('https://mp3quran.net/api/v3/radios?language=ar');
             const data = await response.json();
-            if (data.radios) {
+            if (data.radios && Array.isArray(data.radios)) {
                 const list = data.radios.map((r: any) => {
                     const idVal = Number(r.id);
                     let cat: 'general' | 'reciter' | 'popular' = 'reciter';
                     
-                    if (r.name.includes('إذاعة') || r.name.includes('العامة') || r.name.includes('الفتاوى') || r.name.includes('عطر')) {
+                    if (r.name.includes('إذاعة') || r.name.includes('العامة') || r.name.includes('الفتاوى') || r.name.includes('عطر') || r.name.includes('تفسير') || r.name.includes('دروس')) {
                         cat = 'general';
                     }
                     if (popularStationIds.includes(idVal)) {
@@ -215,13 +155,13 @@ const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfi
             console.error('Error fetching radio stations:', error);
             // High fidelity fallbacks
             setStations([
-                { id: 1, name: 'إذاعة القرآن الكريم من القاهرة', url: 'https://n03.radiojar.com/8s5u5tpdtwzuv?1709583600000', category: 'popular' },
-                { id: 2, name: 'إذاعة الفتاوى والأحكام - البث العام', url: 'https://live.mp3quran.net:9718/;stream.mp3', category: 'general' },
-                { id: 3, name: 'إذاعة الرقية الشرعية للعديد من الشيوخ', url: 'https://live.mp3quran.net:9912/;stream.mp3', category: 'general' },
-                { id: 4, name: 'إذاعة القارئ مشاري العفاسي تلاوة خاشعة', url: 'https://live.mp3quran.net:9968/;stream.mp3', category: 'popular' },
-                { id: 5, name: 'إذاعة تلاوات تاريخية نادرة', url: 'https://live.mp3quran.net:9992/;stream.mp3', category: 'general' },
-                { id: 6, name: 'إذاعة القارئ عبد الباسط عبد الصمد تجويد', url: 'https://live.mp3quran.net:9948/;stream.mp3', category: 'popular' },
-                { id: 7, name: 'إذاعة القارئ ماهر المعيقلي الحرم المكي', url: 'https://live.mp3quran.net:9858/;stream.mp3', category: 'popular' }
+                { id: 1, name: 'إذاعة القرآن الكريم - القاهرة (البث العام)', url: 'https://n03.radiojar.com/8s5u5tpdtwzuv?1709583600000', category: 'popular' },
+                { id: 2, name: 'إذاعة الفتاوى والأحكام الشرعية', url: 'https://live.mp3quran.net:9718/;stream.mp3', category: 'general' },
+                { id: 3, name: 'إذاعة الرقية الشرعية المباشرة', url: 'https://live.mp3quran.net:9912/;stream.mp3', category: 'general' },
+                { id: 4, name: 'إذاعة الشيخ عبد الباسط عبد الصمد', url: 'https://live.mp3quran.net:9958/;stream.mp3', category: 'reciter' },
+                { id: 5, name: 'إذاعة الشيخ مشاري العفاسي', url: 'https://live.mp3quran.net:9980/;stream.mp3', category: 'reciter' },
+                { id: 6, name: 'إذاعة الشيخ ماهر المعيقلي', url: 'https://live.mp3quran.net:9996/;stream.mp3', category: 'popular' },
+                { id: 7, name: 'إذاعة الشيخ سعد الغامدي', url: 'https://live.mp3quran.net:9902/;stream.mp3', category: 'reciter' }
             ]);
         } finally {
             setLoading(false);
@@ -230,304 +170,539 @@ const QuranRadioTab: React.FC<QuranRadioTabProps> = ({ onBack, profile, setProfi
 
     useEffect(() => {
         fetchStations();
-        audioRef.current = new Audio();
-        
-        return () => {
-            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-            if (sleepIntervalRef.current) clearInterval(sleepIntervalRef.current);
-            if (audioRef.current) {
-                audioRef.current.pause();
-                audioRef.current.src = '';
-            }
-        };
     }, []);
 
-    const currentStation = useMemo(() => stations.find(s => s.id === playing), [stations, playing]);
-
-    // Setup audio listeners on active play state
+    // Sync volume with audio element
     useEffect(() => {
-        const audio = audioRef.current;
-        if (!audio) return;
+        if (audioRef.current) {
+            audioRef.current.volume = isMuted ? 0 : volume;
+        }
+    }, [volume, isMuted]);
 
-        const onWaiting = () => setBuffering(true);
-        const onPlaying = () => setBuffering(false);
-        const onError = () => {
+    const handlePlayStation = (station: RadioStation) => {
+        if (playingStation?.id === station.id && isPlaying) {
+            if (audioRef.current) audioRef.current.pause();
+            setIsPlaying(false);
+            return;
+        }
+
+        if (audioRef.current) {
+            audioRef.current.pause();
+        }
+
+        const newAudio = new Audio(station.url);
+        newAudio.volume = isMuted ? 0 : volume;
+        
+        setBuffering(true);
+        setPlayingStation(station);
+        setIsPlaying(true);
+
+        newAudio.oncanplay = () => setBuffering(false);
+        newAudio.onwaiting = () => setBuffering(true);
+        newAudio.onerror = () => {
             setBuffering(false);
-            showToast("حدث خطأ أثناء الاتصال بالبث المباشر للإذاعة.");
+            setIsPlaying(false);
+            showToast(isEnglish ? "Unable to connect to this station" : "تعذر الاتصال بهذه الإذاعة، حاول مجدداً بعد قليل.");
         };
 
-        audio.addEventListener('waiting', onWaiting);
-        audio.addEventListener('playing', onPlaying);
-        audio.addEventListener('error', onError);
+        newAudio.play().then(() => {
+            setBuffering(false);
+            setIsPlaying(true);
+        }).catch(err => {
+            console.error("Playback error:", err);
+            setBuffering(false);
+            setIsPlaying(false);
+            showToast(isEnglish ? "Auto-play restricted by browser" : "تعذر تشغيل الصوت تلقائياً.");
+        });
 
-        return () => {
-            audio.removeEventListener('waiting', onWaiting);
-            audio.removeEventListener('playing', onPlaying);
-            audio.removeEventListener('error', onError);
-        };
-    }, [playing]);
+        audioRef.current = newAudio;
+
+        // Add to history
+        setListeningHistory(prev => [station.id, ...prev.filter(id => id !== station.id)].slice(0, 20));
+
+        logActivity(profile, setProfile, {
+            type: 'audio',
+            target: station.name,
+            detail: `استمع لبث: ${station.name}`
+        });
+
+        if ('vibrate' in navigator) navigator.vibrate(10);
+    };
+
+    const toggleFavorite = (id: number, e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        setFavorites(prev => {
+            const isFav = prev.includes(id);
+            const updated = isFav ? prev.filter(fId => fId !== id) : [...prev, id];
+            showToast(isFav 
+                ? (isEnglish ? "Station removed from favorites" : "تمت إزالة الإذاعة من المفضلة") 
+                : (isEnglish ? "Station added to favorites" : "تمت إضافة الإذاعة للمفضلة")
+            );
+            return updated;
+        });
+        if ('vibrate' in navigator) navigator.vibrate(8);
+    };
 
     const filteredStations = useMemo(() => {
-        return stations.filter(s => {
-            const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
+        return stations.filter(st => {
+            const matchesSearch = !search.trim() || st.name.toLowerCase().includes(search.trim().toLowerCase());
+            
             if (!matchesSearch) return false;
 
-            if (activeCategory === 'favorites') return favorites.includes(s.id);
-            if (activeCategory === 'history') return listeningHistory.includes(s.id);
-            if (activeCategory === 'popular') return s.category === 'popular' || popularStationIds.includes(s.id);
-            if (activeCategory === 'reciters') return s.category === 'reciter';
+            if (activeCategory === 'favorites') return favorites.includes(st.id);
+            if (activeCategory === 'history') return listeningHistory.includes(st.id);
+            if (activeCategory === 'popular') return st.category === 'popular' || popularStationIds.includes(st.id);
+            if (activeCategory === 'reciters') return st.category === 'reciter';
+            if (activeCategory === 'general') return st.category === 'general';
+
             return true;
         });
     }, [stations, search, activeCategory, favorites, listeningHistory]);
 
-    const togglePlay = (station: RadioStation) => {
-        if (playing === station.id) {
-            audioRef.current?.pause();
-            setPlaying(null);
-            setBuffering(false);
-            showToast("تم إيقاف الاستماع مؤقتاً");
-        } else {
-            if (audioRef.current) {
-                setBuffering(true);
-                audioRef.current.src = station.url;
-                setIsMuted(false);
-                audioRef.current.muted = false;
-                
-                audioRef.current.play()
-                    .then(() => {
-                        setPlaying(station.id);
-                        setBuffering(false);
-                        
-                        setListeningHistory(prev => {
-                            const filtered = prev.filter(id => id !== station.id);
-                            return [station.id, ...filtered].slice(0, 15);
-                        });
-                        
-                        showToast(`متصل الآن بـ: ${station.name}`);
-                        logActivity(profile, setProfile, {
-                            type: 'audio',
-                            target: station.name,
-                            detail: `استمع إلى إذاعة: ${station.name}`
-                        });
-                    })
-                    .catch(err => {
-                        console.error("Playback start error:", err);
-                        showToast("تعذر تحميل تيار البث، يرجى المحاولة لاحقاً");
-                        setPlaying(null);
-                        setBuffering(false);
-                    });
-            }
-        }
-    };
-
-    const toggleFavorite = (id: number, name: string) => {
-        const isFav = favorites.includes(id);
-        if (isFav) {
-            setFavorites(prev => prev.filter(f => f !== id));
-            showToast(`تمت الإزالة من المفضلة: ${name}`);
-        } else {
-            setFavorites(prev => [...prev, id]);
-            showToast(`تمت الإضافة إلى المفضلة: ${name}`);
-        }
-    };
-
-    const toggleMute = () => {
-        setIsMuted(!isMuted);
-        showToast(isMuted ? "تم تشغيل الصوت" : "تم كتم الصوت");
-    };
-
-    const shareStation = (station: RadioStation) => {
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(station.url);
-            showToast("تم نسخ رابط البث المباشر للإذاعة بنجاح!");
-        } else {
-            showToast(station.url);
-        }
+    const formatTimerDisplay = (sec: number): string => {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${formatNumber(m)}:${formatNumber(s.toString().padStart(2, '0'))}`;
     };
 
     return (
-        <div id="quran-radio-tab" className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent overflow-hidden text-[var(--card-text)] relative font-sans select-none">
-            <div className="pt-4 w-full z-20 relative px-2">
-                <UnifiedHeader title="الإذاعة القرآنية" subtitle="بث مباشر" icon={<Radio className="w-5 h-5" />} color="#F59E0B" />
+        <div 
+            id="quran-radio-tab" 
+            className={`flex flex-col h-full overflow-y-auto custom-scroll w-full relative font-sans select-none pb-32 ${
+                is3D 
+                    ? 'bg-[#181a20] text-zinc-100' 
+                    : 'bg-[#f8fafc] dark:bg-[#12141a] text-slate-800 dark:text-zinc-100'
+            }`}
+        >
+            {/* Ambient Lighting for 3D Theme */}
+            {is3D && (
+                <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+                    <div className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/[0.04] rounded-full blur-[140px]" />
+                    <div className="absolute top-1/2 right-0 w-80 h-80 bg-teal-500/[0.03] rounded-full blur-[120px]" />
+                </div>
+            )}
+
+            {/* HEADER */}
+            <div className="pt-3 w-full z-20 relative px-3.5 sm:px-5 max-w-2xl mx-auto">
+                <UnifiedHeader 
+                    title={isEnglish ? "Holy Quran Radios" : "إذاعات القرآن الكريم"} 
+                    subtitle={isEnglish ? "Live 24/7 broadcasts of reciters & Islamic channels" : "بث مباشر مستمر لكبار القراء والإذاعات الإسلامية"} 
+                    icon={<Radio className="w-5 h-5 text-cyan-500 dark:text-cyan-400" />} 
+                    color="#06b6d4" 
+                    onBack={onBack}
+                />
             </div>
 
-            {/* Ambient Background Glows */}
-            <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute top-0 right-0 w-[80vw] h-[80vw] bg-amber-500/10 rounded-full blur-[120px] mix-blend-screen" />
-                <div className="absolute bottom-0 left-0 w-[70vw] h-[70vw] bg-emerald-500/5 rounded-full blur-[100px] mix-blend-screen" />
-                <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03] mix-blend-overlay" />
-            </div>
-
-            {/* Custom Interactive Toast */}
+            {/* Floating Toast Notification */}
             <AnimatePresence>
                 {toastMessage && (
                     <motion.div
-                        initial={{ opacity: 0, y: -30, scale: 0.9 }}
+                        initial={{ opacity: 0, y: -20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        className="absolute top-6 left-6 right-6 z-[200] flex justify-center pointer-events-none"
+                        exit={{ opacity: 0, y: -15, scale: 0.95 }}
+                        className="fixed top-6 left-6 right-6 z-[250] flex justify-center pointer-events-none"
                     >
-                        <div className="pointer-events-auto bg-[#121214]/90  border border-amber-500/30 shadow-2xl px-5 py-3 rounded-2xl flex items-center gap-3 max-w-[90%]">
-                            <Sparkles className="w-4 h-4 text-amber-400" />
-                            <p className="text-xs font-bold text-amber-200 text-center leading-normal">
-                                {toastMessage}
-                            </p>
+                        <div className={`pointer-events-auto backdrop-blur-xl shadow-2xl px-5 py-3 rounded-2xl flex items-center gap-2 max-w-md text-center border ${
+                            is3D
+                                ? 'bg-[#21252d]/95 border-cyan-500/30 text-cyan-200 shadow-[0_12px_28px_rgba(0,0,0,0.5)]'
+                                : 'bg-slate-900/90 dark:bg-[#1a1d24]/95 border-slate-700/50 text-white dark:text-cyan-200'
+                        }`}>
+                            <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+                            <p className="text-xs font-bold leading-snug">{toastMessage}</p>
                         </div>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Main Header */}
-            
+            <div className="px-3.5 sm:px-5 relative z-10 max-w-2xl mx-auto w-full mt-3 space-y-4">
 
-            {/* Scrollable listing / Dynamic player viewport */}
-            <div className="px-6 py-4 pb-80 space-y-5 relative z-10">
-                
-                {/* Embedded Stats Cards */}
-                <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-3 flex flex-col items-center text-center">
-                        <Clock className="w-4 h-4 text-amber-400 mb-1" />
-                        <span className="text-[9px] text-[var(--card-text-muted)] font-bold mb-0.5">زمن الاستماع</span>
-                        <span className="text-xs font-black font-mono text-white-90">{formatNumber(totalListeningMinutes)} د</span>
-                    </div>
-                    <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-3 flex flex-col items-center text-center">
-                        <Heart className="w-4 h-4 text-emerald-400 mb-1" />
-                        <span className="text-[9px] text-[var(--card-text-muted)] font-bold mb-0.5">المفضلة</span>
-                        <span className="text-xs font-black font-mono text-white-90">{formatNumber(favorites.length)}</span>
-                    </div>
-                    <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-3 flex flex-col items-center text-center">
-                        <Radio className="w-4 h-4 text-sky-400 mb-1" />
-                        <span className="text-[9px] text-[var(--card-text-muted)] font-bold mb-0.5">القنوات</span>
-                        <span className="text-xs font-black font-mono text-sky-300">{formatNumber(stations.length || 7)}</span>
+                {/* ACTIVE NOW MINI PLAYER CARD */}
+                {playingStation && (
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className={`p-4 sm:p-5 rounded-3xl relative overflow-hidden transition-all ${
+                            is3D
+                                ? 'bg-gradient-to-b from-[#21252d] to-[#181a20] border border-white/[0.08] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]'
+                                : 'bg-white dark:bg-[#1a1d24] border border-cyan-500/30 dark:border-cyan-500/20 shadow-lg shadow-cyan-500/5'
+                        }`}
+                    >
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 relative transition-transform ${
+                                    is3D
+                                        ? 'bg-gradient-to-b from-cyan-500/20 to-cyan-500/5 border border-cyan-500/30 text-cyan-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
+                                        : 'bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/60 text-cyan-600 dark:text-cyan-400'
+                                }`}>
+                                    {buffering ? (
+                                        <RefreshCw size={22} className="animate-spin text-cyan-400" />
+                                    ) : (
+                                        <Radio size={22} className={isPlaying ? "animate-pulse" : ""} />
+                                    )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ${
+                                            is3D
+                                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                                                : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
+                                        }`}>
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                                            {isEnglish ? "LIVE" : "مباشر"}
+                                        </span>
+                                        {sleepTimeRemaining !== null && (
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ${
+                                                is3D
+                                                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
+                                                    : 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/40'
+                                            }`}>
+                                                <Moon size={10} />
+                                                {formatTimerDisplay(sleepTimeRemaining)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <h3 className={`text-xs sm:text-sm font-bold truncate mt-1 ${
+                                        is3D ? 'text-white' : 'text-slate-900 dark:text-white'
+                                    }`}>
+                                        {playingStation.name}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            {/* Player Controls */}
+                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                {/* Volume Slider Toggle */}
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                                        className={`p-2.5 rounded-xl border transition-all ${
+                                            is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-[#282d38]'
+                                                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300'
+                                        }`}
+                                        title={isEnglish ? "Volume" : "الصوت"}
+                                    >
+                                        {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                                    </button>
+
+                                    {/* Volume Slider Popover */}
+                                    {showVolumeSlider && (
+                                        <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 rounded-2xl border shadow-xl z-50 flex items-center gap-2 ${
+                                            is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] shadow-[0_12px_24px_rgba(0,0,0,0.5)]'
+                                                : 'bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-700'
+                                        }`}>
+                                            <button 
+                                                onClick={() => setIsMuted(!isMuted)} 
+                                                className="text-cyan-500 hover:text-cyan-400"
+                                            >
+                                                {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                                            </button>
+                                            <input 
+                                                type="range"
+                                                min="0"
+                                                max="1"
+                                                step="0.05"
+                                                value={isMuted ? 0 : volume}
+                                                onChange={(e) => {
+                                                    setVolume(parseFloat(e.target.value));
+                                                    if (isMuted) setIsMuted(false);
+                                                }}
+                                                className="w-24 h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Sleep Timer Button */}
+                                <button
+                                    onClick={() => setIsSleepModalOpen(true)}
+                                    className={`p-2.5 rounded-xl border transition-all ${
+                                        sleepMinutes !== null
+                                            ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
+                                            : is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-[#282d38]'
+                                                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300'
+                                    }`}
+                                    title={isEnglish ? "Sleep Timer" : "مؤقت النوم"}
+                                >
+                                    <Clock size={16} />
+                                </button>
+
+                                {/* Favorite Button */}
+                                <button
+                                    onClick={() => toggleFavorite(playingStation.id)}
+                                    className={`p-2.5 rounded-xl border transition-all ${
+                                        favorites.includes(playingStation.id)
+                                            ? 'bg-rose-500/20 border-rose-500/40 text-rose-500 dark:text-rose-400'
+                                            : is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-[#282d38]'
+                                                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300'
+                                    }`}
+                                    title={isEnglish ? "Favorite" : "المفضلة"}
+                                >
+                                    <Heart size={16} fill={favorites.includes(playingStation.id) ? "currentColor" : "none"} />
+                                </button>
+
+                                {/* Play / Pause Big Button */}
+                                <button
+                                    onClick={() => handlePlayStation(playingStation)}
+                                    className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold transition-transform active:scale-95 ${
+                                        is3D
+                                            ? 'bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 shadow-[0_8px_20px_rgba(6,182,212,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]'
+                                            : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-600/20'
+                                    }`}
+                                >
+                                    {buffering ? (
+                                        <RefreshCw size={20} className="animate-spin text-slate-950" />
+                                    ) : isPlaying ? (
+                                        <Pause size={20} fill="currentColor" />
+                                    ) : (
+                                        <Play size={20} fill="currentColor" className="ml-0.5" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Equalizer Visualizer Bars when Playing */}
+                        {isPlaying && (
+                            <div className="flex items-center justify-center gap-1.5 mt-3 pt-3 border-t border-slate-200/50 dark:border-white/[0.06]">
+                                {[0.35, 0.75, 0.5, 1, 0.65, 0.9, 0.4, 0.8, 0.55, 0.95, 0.45].map((h, i) => (
+                                    <motion.div
+                                        key={i}
+                                        animate={{ height: ['4px', `${14 * h}px`, '4px'] }}
+                                        transition={{ repeat: Infinity, duration: 0.7 + (i * 0.08), ease: 'easeInOut' }}
+                                        className="w-1 bg-cyan-500 rounded-full"
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </motion.div>
+                )}
+
+                {/* SEARCH & FILTERS BAR */}
+                <div className="space-y-3">
+                    <FinderSearch
+                        value={search}
+                        onChange={setSearch}
+                        placeholder={isEnglish ? "Search station or reciter (Cairo, Afasy, Muaiqly)..." : "ابحث عن قارئ أو إذاعة (القاهرة، العفاسي، المعيقلي)..."}
+                        buttonText={isEnglish ? "Search" : "ابحث"}
+                        size="sm"
+                    />
+
+                    {/* Category Filter Chips */}
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        {[
+                            { id: 'all', label: isEnglish ? 'All' : 'الكل', count: stations.length, icon: Radio },
+                            { id: 'favorites', label: isEnglish ? 'Favorites' : 'المفضلة', count: favorites.length, icon: Heart },
+                            { id: 'popular', label: isEnglish ? 'Popular' : 'الأكثر استماعاً', count: popularStationIds.length, icon: Zap },
+                            { id: 'reciters', label: isEnglish ? 'Reciters' : 'كبار القراء', count: stations.filter(s => s.category === 'reciter').length, icon: Mic2 },
+                            { id: 'general', label: isEnglish ? 'General & Fatwa' : 'الإذاعات العامة', count: stations.filter(s => s.category === 'general').length, icon: BookOpen },
+                            { id: 'history', label: isEnglish ? 'History' : 'السجل', count: listeningHistory.length, icon: History }
+                        ].map((cat) => {
+                            const IconComponent = cat.icon;
+                            const isActive = activeCategory === cat.id;
+
+                            return (
+                                <button
+                                    key={cat.id}
+                                    onClick={() => setActiveCategory(cat.id as any)}
+                                    className={`px-3.5 py-2 rounded-2xl text-xs font-bold transition-all whitespace-nowrap border flex items-center gap-1.5 active:scale-95 cursor-pointer ${
+                                        isActive
+                                            ? is3D
+                                                ? 'bg-gradient-to-b from-cyan-500 to-cyan-600 text-slate-950 border-cyan-400/50 shadow-[0_4px_16px_rgba(6,182,212,0.35),inset_0_1px_0_rgba(255,255,255,0.3)]'
+                                                : 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                                            : is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-[#282d38] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'
+                                                : 'bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                                    }`}
+                                >
+                                    <IconComponent size={13} className={isActive ? 'text-slate-950 dark:text-slate-950' : 'text-zinc-400'} />
+                                    <span>{cat.label}</span>
+                                    <span className="text-[10px] opacity-75">({toArabicNumerals(cat.count)})</span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
-                
-
-                {/* Grid list feedback */}
+                {/* STATIONS LIST */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="w-12 h-12 rounded-full border-2 border-amber-400/25 border-t-amber-400 animate-spin" />
-                        <p className="text-[var(--card-text-muted)] text-[11px] font-black">جاري جلب القنوات الإذاعية...</p>
+                        <RefreshCw size={32} className="text-cyan-500 animate-spin" />
+                        <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 font-sans">
+                            {isEnglish ? "Loading Holy Quran stations..." : "جاري تحميل إذاعات القرآن الكريم..."}
+                        </p>
                     </div>
-                ) : filteredStations.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-36">
-                        {filteredStations.map((station, idx) => {
-                            const isSelected = playing === station.id;
-                            const isFav = favorites.includes(station.id);
-                            
+                ) : filteredStations.length === 0 ? (
+                    <div className={`p-10 rounded-3xl border text-center space-y-3 ${
+                        is3D 
+                            ? 'bg-[#21252d] border-white/[0.08] shadow-[0_12px_24px_rgba(0,0,0,0.4)]' 
+                            : 'bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800'
+                    }`}>
+                        <Radio size={36} className="text-zinc-400 dark:text-zinc-600 mx-auto" />
+                        <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-zinc-400">
+                            {isEnglish ? "No radio stations match your search" : "لا توجد إذاعات مطابقة لبحثك"}
+                        </p>
+                        <button
+                            onClick={() => { setSearch(''); setActiveCategory('all'); }}
+                            className="px-4 py-2 rounded-xl bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 text-xs font-bold border border-cyan-500/20"
+                        >
+                            {isEnglish ? "Clear Filters" : "إعادة ضبط البحث"}
+                        </button>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {filteredStations.map((st) => {
+                            const isCurrent = playingStation?.id === st.id;
+                            const isFav = favorites.includes(st.id);
+
                             return (
                                 <motion.div
-                                    key={station.id}
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: Math.min(idx * 0.02, 0.45) }}
-                                    className={`relative rounded-2xl border p-4 flex items-center justify-between transition-all cursor-pointer ${isSelected ? 'bg-amber-400/5 border-amber-400/40 shadow-md' : 'bg-[var(--card-bg)] border-[var(--card-border)] hover:border-gray-200 dark:hover:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    onClick={() => togglePlay(station)}
+                                    key={st.id}
+                                    whileHover={{ y: -2 }}
+                                    onClick={() => handlePlayStation(st)}
+                                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 group relative overflow-hidden ${
+                                        isCurrent && isPlaying
+                                            ? is3D
+                                                ? 'bg-gradient-to-b from-[#252b36] to-[#1c2027] border-cyan-500/50 shadow-[0_12px_28px_-6px_rgba(6,182,212,0.25),inset_0_1px_0_rgba(255,255,255,0.08)]'
+                                                : 'bg-cyan-50/70 dark:bg-cyan-950/20 border-cyan-400 dark:border-cyan-700/60 shadow-md'
+                                            : is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] hover:border-white/15 hover:bg-[#282d38] shadow-[0_8px_16px_-4px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.03)]'
+                                                : 'bg-white dark:bg-[#1a1d24] border-slate-200/90 dark:border-slate-800/90 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs'
+                                    }`}
                                 >
-                                    {/* Content Info */}
-                                    <div className="flex items-center gap-3 flex-row-reverse text-right flex-1 min-w-0">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border text-xs font-black ${isSelected ? 'bg-amber-400 text-black border-transparent' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)]'}`}>
-                                            {station.name.slice(0, 2)}
+                                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-all ${
+                                            isCurrent && isPlaying 
+                                                ? is3D
+                                                    ? 'bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 border-cyan-300 shadow-[0_4px_12px_rgba(6,182,212,0.4)]'
+                                                    : 'bg-cyan-600 text-white border-cyan-500'
+                                                : is3D
+                                                    ? 'bg-[#181a20] border-white/[0.08] text-cyan-400 group-hover:border-cyan-500/30'
+                                                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-cyan-600 dark:text-cyan-400'
+                                        }`}>
+                                            {isCurrent && buffering ? (
+                                                <RefreshCw size={18} className="animate-spin" />
+                                            ) : isCurrent && isPlaying ? (
+                                                <Pause size={18} fill="currentColor" />
+                                            ) : (
+                                                <Play size={18} fill="currentColor" className="ml-0.5" />
+                                            )}
                                         </div>
+
                                         <div className="min-w-0 flex-1">
-                                            <h3 className={`font-black text-sm truncate leading-tight mb-1 ${isSelected ? 'text-amber-300 font-amiri text-base' : 'text-[var(--card-text)]'}`}>
-                                                {station.name}
-                                            </h3>
-                                            <p className="text-[9px] text-[var(--card-text-muted)] select-none uppercase font-semibold">بث حي ثابت متطابق</p>
+                                            <h4 className={`text-xs sm:text-sm font-bold truncate font-sans ${
+                                                isCurrent 
+                                                    ? 'text-cyan-600 dark:text-cyan-300' 
+                                                    : is3D ? 'text-zinc-100' : 'text-slate-800 dark:text-zinc-100'
+                                            }`}>
+                                                {st.name}
+                                            </h4>
+                                            <div className="flex items-center gap-2 mt-0.5">
+                                                <span className="text-[10px] text-zinc-400 font-sans flex items-center gap-1">
+                                                    <Signal size={10} className="text-emerald-500" />
+                                                    {isEnglish ? "24/7 Broadcast" : "بث مباشر 24/7"}
+                                                </span>
+                                                {st.category === 'popular' && (
+                                                    <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 font-semibold border border-cyan-500/20">
+                                                        {isEnglish ? "Popular" : "رائج"}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* Action items on card */}
-                                    <div className="flex items-center gap-2 pr-2" onClick={(e) => e.stopPropagation()}>
-                                        <button 
-                                            onClick={() => toggleFavorite(station.id, station.name)}
-                                            className={`p-2 rounded-lg transition-colors hover:bg-gray-50 dark:hover:bg-zinc-800 border ${isFav ? 'text-amber-400 border-amber-400/20 bg-amber-400/5' : 'text-[var(--card-text-muted)] border-[var(--card-border)]'}`}
-                                        >
-                                            <Heart size={14} fill={isFav ? "currentColor" : "none"} />
-                                        </button>
-                                        <button 
-                                            onClick={() => togglePlay(station)}
-                                            className={`p-2 rounded-lg transition-colors border ${isSelected ? 'bg-amber-400 text-black border-transparent shadow' : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white border-[var(--card-border)]'}`}
-                                        >
-                                            {isSelected ? <Pause size={14} /> : <Play size={14} className="translate-x-[0.5px]" />}
-                                        </button>
-                                    </div>
+                                    {/* Favorite Toggle Button */}
+                                    <button
+                                        onClick={(e) => toggleFavorite(st.id, e)}
+                                        className={`p-2.5 rounded-xl transition-all cursor-pointer ${
+                                            isFav 
+                                                ? 'text-rose-500 dark:text-rose-400 bg-rose-500/10' 
+                                                : is3D
+                                                    ? 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5'
+                                                    : 'text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                        }`}
+                                        title={isEnglish ? "Favorite" : "المفضلة"}
+                                    >
+                                        <Heart size={16} fill={isFav ? "currentColor" : "none"} />
+                                    </button>
                                 </motion.div>
                             );
                         })}
                     </div>
-                ) : (
-                    <div className="text-center py-20 flex flex-col items-center">
-                        <Radio className="w-12 h-12 text-[var(--card-text-muted)] mb-3 animate-pulse" />
-                        <p className="text-[var(--card-text-muted)] text-xs font-bold font-amiri mb-2">عذراً، لم نتكمن من العثور على أي إذاعة مطابقة للبحث</p>
-                        <button 
-                            onClick={() => { setSearch(''); setActiveCategory('all'); }}
-                            className="text-[10px] text-amber-300 bg-amber-400/10 px-4 py-1.5 rounded-full border border-amber-400/20"
-                        >
-                            تصفير الفلترة
-                        </button>
-                    </div>
                 )}
+
             </div>
 
-            {/* Custom Sleep Timer interactive Modal */}
-            <AnimatePresence>
-                {isSleepModalOpen && (
-                    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-gray-50 dark:bg-zinc-900 ">
-                        <motion.div 
-                            initial={{ y: "100%" }}
-                            animate={{ y: 0 }}
-                            exit={{ y: "100%" }}
-                            transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                            className="bg-[var(--card-bg)] border-t border-[var(--card-border)] w-full max-w-md rounded-t-[2.5rem] p-6 text-right relative"
-                        >
-                            <div className="w-12 h-1.5 bg-[var(--card-bg)] rounded-full mx-auto mb-6" />
-                            
-                            <h3 className="text-xl font-black font-amiri text-[var(--card-text)] mb-2">ضبط مؤقت النوم الذكي</h3>
-                            <p className="text-xs text-[var(--card-text-muted)] leading-relaxed mb-6">قم بتحديد عدد الدقائق وسنقوم بإخماد وإغلاق تشغيل الراديو ليلًا لتوفير شحن البطارية وراحتك.</p>
-                            
-                            <div className="grid grid-cols-4 gap-2 mb-6">
-                                {[10, 20, 30, 45, 60, 90, 120].map((mins) => (
-                                    <button
-                                        key={mins}
-                                        onClick={() => {
-                                            setSleepMinutes(mins);
-                                            setIsSleepModalOpen(false);
-                                        }}
-                                        className={`py-3 rounded-xl text-center text-xs font-bold transition-all border ${sleepMinutes === mins ? 'bg-amber-400 text-black border-transparent font-black shadow-lg scale-95' : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)] hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    >
-                                        {formatNumber(mins)} د
-                                    </button>
-                                ))}
+            {/* SLEEP TIMER MODAL (M3 & Minimal UI Kit 3D) */}
+            {isSleepModalOpen && (
+                <div className="fixed inset-0 z-[300] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.95 }} 
+                        animate={{ opacity: 1, scale: 1 }} 
+                        className={`rounded-3xl p-5 max-w-sm w-full space-y-4 border ${
+                            is3D
+                                ? 'bg-[#181a20] border-white/[0.08] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.7)] text-zinc-100'
+                                : 'bg-white dark:bg-[#1a1d24] border-slate-200 dark:border-slate-800 shadow-2xl text-slate-800 dark:text-zinc-100'
+                        }`}
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                            <div className="flex items-center gap-2">
+                                <Moon size={18} className="text-cyan-500 dark:text-cyan-400" />
+                                <h3 className="text-sm font-bold">
+                                    {isEnglish ? "Sleep Timer" : "ضبط مؤقت النوم"}
+                                </h3>
                             </div>
-
-                            <div className="flex gap-2">
-                                {sleepMinutes && (
-                                    <button 
-                                        onClick={() => {
-                                            setSleepMinutes(null);
-                                            setIsSleepModalOpen(false);
-                                            showToast("تم إلغاء مؤقت الإيقاف التلقائي.");
-                                        }}
-                                        className="flex-1 py-3.5 bg-rose-500/15 border border-rose-500/20 text-rose-400 text-xs font-black rounded-xl hover:bg-rose-500/25 transition-colors"
-                                    >
-                                        إلغاء المؤقت الحالي
-                                    </button>
-                                )}
-                                <button 
-                                    onClick={() => setIsSleepModalOpen(false)}
-                                    className="flex-1 py-3.5 bg-[var(--card-bg)] border border-[var(--card-border)] text-white-70 text-xs font-black rounded-xl hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                            <button 
+                                onClick={() => setIsSleepModalOpen(false)} 
+                                className="text-slate-400 hover:text-slate-600 dark:text-zinc-400 dark:hover:text-white"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+                            {isEnglish 
+                                ? "Select duration to automatically turn off radio broadcast before sleeping:" 
+                                : "اختر المدة الزمنية لإيقاف بث الإذاعة تلقائياً قبل النوم:"}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                            {[15, 30, 45, 60, 90, 120].map((mins) => (
+                                <button
+                                    key={mins}
+                                    onClick={() => {
+                                        setSleepMinutes(mins);
+                                        setIsSleepModalOpen(false);
+                                    }}
+                                    className={`py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+                                        sleepMinutes === mins 
+                                            ? is3D
+                                                ? 'bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 border-cyan-300 shadow-[0_4px_12px_rgba(6,182,212,0.35)]'
+                                                : 'bg-cyan-600 text-white border-cyan-500 shadow-sm'
+                                            : is3D
+                                                ? 'bg-[#21252d] border-white/[0.08] text-zinc-300 hover:bg-[#282d38]'
+                                                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-100'
+                                    }`}
                                 >
-                                    إغلاق
+                                    {toArabicNumerals(mins)} {isEnglish ? "Minutes" : "دقيقة"}
                                 </button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            <audio ref={audioRef} />
+                            ))}
+                        </div>
+                        {sleepMinutes !== null && (
+                            <button
+                                onClick={() => {
+                                    setSleepMinutes(null);
+                                    setIsSleepModalOpen(false);
+                                    showToast(isEnglish ? "Sleep timer cancelled" : "تم إلغاء مؤقت النوم");
+                                }}
+                                className="w-full py-2.5 rounded-2xl bg-rose-500/10 text-rose-500 dark:text-rose-300 border border-rose-500/20 text-xs font-bold mt-2 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                            >
+                                {isEnglish ? "Cancel Timer" : "إلغاء المؤقت"}
+                            </button>
+                        )}
+                    </motion.div>
+                </div>
+            )}
         </div>
     );
 };

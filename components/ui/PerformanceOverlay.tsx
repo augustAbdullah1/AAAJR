@@ -74,12 +74,12 @@ export const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({ settings
     return (
         <div 
             id="perf-overlay-container" 
-            className="fixed bottom-24 left-4 z-[9999] font-sans pointer-events-auto"
+            className="fixed bottom-24 start-4 z-[9999] font-sans pointer-events-auto"
         >
             {expanded ? (
                 <div 
                     onClick={() => setExpanded(false)}
-                    className="bg-zinc-950/90 backdrop-blur-md border border-white/15 p-4 rounded-3xl shadow-2xl w-52 flex flex-col gap-3 text-right text-xs text-white select-none transition-all duration-300 cursor-pointer hover:border-amber-500/50"
+                    className="bg-zinc-950/90 backdrop-blur-md border border-white/15 p-4 rounded-3xl shadow-2xl w-52 flex flex-col gap-3 text-start text-xs text-white select-none transition-all duration-300 cursor-pointer hover:border-amber-500/50"
                     style={{ direction: 'rtl' }}
                 >
                     <div className="flex justify-between items-center border-b border-white/10 pb-2">

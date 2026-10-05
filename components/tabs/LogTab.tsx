@@ -26,6 +26,7 @@ import {
     ChevronLeft,
     Info
 } from 'lucide-react';
+import BackButton from '../ui/BackButton';
 import { Profile, Settings, ActivityItem } from '../../types';
 import { toArabicNumerals } from '../../translations';
 import { toPng } from 'html-to-image';
@@ -34,13 +35,14 @@ import { logActivity } from '../../services/activityService';
 import confetti from 'canvas-confetti';
 
 interface LogTabProps {
+    onBack?: () => void;
     profile: Profile;
     setProfile: React.Dispatch<React.SetStateAction<Profile>>;
     settings: Settings;
-    setIsTabBarVisible: (visible: boolean) => void;
+    setIsTabBarVisible?: (visible: boolean) => void;
 }
 
-const LogTab: React.FC<LogTabProps> = ({ profile, setProfile, settings }) => {
+const LogTab: React.FC<LogTabProps> = ({ onBack, profile, setProfile, settings }) => {
     const [filter, setFilter] = useState<'all' | 'read' | 'tasbih' | 'dua' | 'prayer' | 'action' | 'achievement'>('all');
     const [isHeaderVisible, setIsHeaderVisible] = useState(true);
     const [selectedDetailTask, setSelectedDetailTask] = useState<string | null>(null);
@@ -349,12 +351,15 @@ const LogTab: React.FC<LogTabProps> = ({ profile, setProfile, settings }) => {
                 className="fixed top-0 inset-x-0 z-50 p-6 pt-12 flex flex-col gap-4 bg-gradient-to-b from-black via-black/90 to-transparent  border-b border-[var(--card-border)]"
             >
                 <div className="flex items-center justify-between">
-                    <div className="flex flex-col items-start">
-                        <span className="text-[9px] font-black text-emerald-400 uppercase tracking-[0.4em] mb-0.5">سجل الأعمال والأثر</span>
-                        <h1 className="text-3xl font-black font-amiri text-[var(--card-text)] flex items-center gap-2">
-                            سِجِلّ الأثر الإيماني 
-                            <Sparkles className="w-5 h-5 text-yellow-500 animate-pulse" />
-                        </h1>
+                    <div className="flex items-center gap-3">
+                        {onBack && <BackButton onClick={onBack} />}
+                        <div className="flex flex-col items-start">
+                            <span className="text-[9px] font-black text-emerald-400 uppercase tracking-[0.4em] mb-0.5">سجل الأعمال والأثر</span>
+                            <h1 className="text-3xl font-black font-amiri text-[var(--card-text)] flex items-center gap-2">
+                                سِجِلّ الأثر الإيماني 
+                                <Sparkles className="w-5 h-5 text-yellow-500 animate-pulse" />
+                            </h1>
+                        </div>
                     </div>
                     
                     <div className="flex gap-2">

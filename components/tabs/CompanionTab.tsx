@@ -147,7 +147,7 @@ const CompanionTab: React.FC<CompanionTabProps> = ({ profile, setProfile, settin
                                 <button 
                                     key={`suggestion-${i}`}
                                     onClick={() => setInput(suggestion)}
-                                    className="bg-[var(--card-bg)] border border-[var(--card-border)] p-3 rounded-2xl text-sm text-right hover:border-[var(--theme-accent)] transition-colors"
+                                    className="bg-[var(--card-bg)] border border-[var(--card-border)] p-3 rounded-2xl text-sm text-start hover:border-[var(--theme-accent)] transition-colors"
                                 >
                                     {suggestion}
                                 </button>

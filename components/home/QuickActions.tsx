@@ -333,66 +333,44 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onNavigate, onNaviga
             case 'default':
             default:
                 return {
-                    buttonClass: 'bg-zinc-900/55 hover:bg-zinc-900/75 border border-white/[0.04] hover:border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.02),0_4px_12px_rgba(0,0,0,0.2)]',
-                    iconClass: `bg-gradient-to-tr ${action.bgGradient} ${action.colorClass} border`,
+                    buttonClass: 'bg-[#1e2029] hover:bg-white/[0.06] border border-white/[0.08] shadow-sm',
+                    iconClass: `bg-white/[0.04] ${action.colorClass} border border-white/[0.08]`,
                     iconGlow: action.glowColor,
-                    badgeClass: 'bg-gradient-to-r from-amber-500 to-amber-600 text-black border border-amber-400/20'
+                    badgeClass: 'bg-blue-500 text-white font-bold'
                 };
         }
     };
 
-    const blurValue = settings?.tabBarBlur !== undefined ? settings.tabBarBlur : 24;
-    const opacityValue = settings?.tabBarOpacity !== undefined ? settings.tabBarOpacity : 30;
-    const glassValue = settings?.tabBarGlass !== undefined ? settings.tabBarGlass : 20;
-    const frostedValue = settings?.tabBarFrosted !== undefined ? settings.tabBarFrosted : 15;
-    const borderRadiusValue = settings?.tabBarBorderRadius !== undefined ? settings.tabBarBorderRadius : 99;
-    const borderIntensityValue = settings?.tabBarBorderIntensity !== undefined ? settings.tabBarBorderIntensity : 8;
-
-    const computedRadius = borderRadiusValue === 99 ? '28px' : `${borderRadiusValue}px`;
-
     return (
         <div id="tour-smart-quick-actions" className="w-full select-none" dir={isEnglish ? 'ltr' : 'rtl'}>
-            {/* Elegant glowing backdrop ornament with exactly the Tab Bar's Frosted Blur style */}
-            <div 
-                className="relative w-full overflow-hidden p-4 flex flex-col gap-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.4)] transition-all duration-300"
-                style={{
-                    backdropFilter: `blur(${blurValue}px)`,
-                    WebkitBackdropFilter: `blur(${blurValue}px)`,
-                    background: `rgba(9, 9, 11, ${opacityValue / 100})`,
-                    borderRadius: computedRadius,
-                    border: `1px solid rgba(255, 255, 255, ${borderIntensityValue / 100})`
-                }}
-            >
-                {/* Specular glass reflection */}
-                {glassValue > 0 && (
-                    <div 
-                        className="absolute inset-0 pointer-events-none"
-                        style={{
-                            opacity: glassValue / 100,
-                            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.04) 100%)'
-                        }}
-                    />
-                )}
-                {frostedValue > 0 && (
-                    <div 
-                        className="absolute inset-0 pointer-events-none mix-blend-overlay"
-                        style={{
-                            backgroundColor: `rgba(255, 255, 255, ${frostedValue / 200})`
-                        }}
-                    />
-                )}
-                
+            <div className="relative w-full overflow-hidden p-4 flex flex-col gap-3.5 bg-gradient-to-b from-[#151924]/95 via-[#0f121a]/95 to-[#0a0c12]/95 border border-white/[0.1] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300 backdrop-blur-xl">
+                {/* 1. Procedural Micro-Texture Noise Overlay */}
+                <div 
+                    className="absolute inset-0 pointer-events-none opacity-25 mix-blend-overlay z-0"
+                    style={{
+                        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E")`,
+                        backgroundSize: '100px 100px'
+                    }}
+                />
+
+                {/* 2. Top Chamfer Specular Rim */}
+                <div className="absolute top-0 inset-x-4 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none z-10" />
+
+                {/* 3. Ambient Color Glow */}
+                <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-blue-500/10 blur-2xl pointer-events-none" />
+                <div className="absolute -bottom-12 -left-12 w-32 h-32 rounded-full bg-amber-500/10 blur-2xl pointer-events-none" />
+
                 {/* Header title */}
-                <div className="flex items-center justify-between px-1.5 z-10">
+                <div className="flex items-center justify-between px-0.5 z-10">
                     <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-3 bg-emerald-500 rounded-full animate-pulse" />
-                        <span className="text-[11px] font-black tracking-widest text-zinc-400 uppercase font-sans">
+                        <div className="w-2 h-3 bg-gradient-to-b from-blue-400 to-indigo-600 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+                        <span className="text-[11.5px] font-black tracking-widest text-zinc-200 uppercase font-sans drop-shadow-sm">
                             {isEnglish ? 'Smart Assistant Shortcuts' : 'الوصول الذكي والنفحات'}
                         </span>
                     </div>
-                    <div className="flex items-center gap-1">
-                        <Zap className="w-3 h-3 text-amber-400 animate-pulse" />
-                        <span className="text-[9px] font-bold text-zinc-500">
+                    <div className="flex items-center gap-1.5 bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/[0.1] px-2.5 py-1 rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md">
+                        <Zap className="w-3 h-3 text-amber-400 fill-amber-400/30" />
+                        <span className="text-[9.5px] font-black text-zinc-300">
                             {isEnglish ? 'Realtime Assist' : 'مساعد حي'}
                         </span>
                     </div>
@@ -405,40 +383,34 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onNavigate, onNaviga
                         return (
                             <motion.button
                                 key={action.id}
-                                initial={{ opacity: 0, y: 15 }}
+                                initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.04, type: 'spring', stiffness: 260, damping: 20 }}
-                                whileTap={{ scale: 0.95 }}
+                                transition={{ delay: i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
+                                whileTap={{ scale: 0.94 }}
                                 onClick={() => handleActionClick(action)}
-                                className={`flex flex-col items-center justify-between text-center p-3 rounded-[22px] transition-all duration-300 relative group min-h-[110px] cursor-pointer ${styleOpts.buttonClass}`}
+                                className={`flex flex-col items-center justify-between text-center p-2.5 rounded-xl transition-all duration-200 relative group min-h-[105px] cursor-pointer bg-gradient-to-b from-[#1a1f2c]/90 to-[#0f131d]/90 hover:from-[#242b3d]/90 hover:to-[#141a27]/90 border border-white/[0.09] hover:border-white/20 shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.1)] backdrop-blur-xl overflow-hidden`}
                             >
-                                {/* Hover accent aura */}
-                                <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent rounded-[22px] pointer-events-none group-hover:from-white/[0.05] transition-all" />
-                                
+                                {/* Top hairline specular accent */}
+                                <div className="absolute top-0 inset-x-2 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+
                                 {/* Little badge for Friday or Recommendation */}
                                 {action.badge && (
-                                    <span className={`absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[7px] font-black transform scale-90 whitespace-nowrap z-20 animate-pulse ${styleOpts.badgeClass}`}>
+                                    <span className={`absolute -top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[7.5px] font-black transform whitespace-nowrap z-20 shadow-[0_2px_6px_rgba(0,0,0,0.4)] ${styleOpts.badgeClass}`}>
                                         {action.badge}
                                     </span>
                                 )}
 
-                                {/* Icon container with style-specific rendering */}
-                                <div 
-                                    className={`w-11 h-11 rounded-2xl flex items-center justify-center group-hover:scale-105 duration-300 border relative overflow-hidden shrink-0 ${styleOpts.iconClass}`}
-                                    style={{
-                                        boxShadow: styleOpts.iconGlow ? `0 4px 15px ${styleOpts.iconGlow}` : undefined
-                                    }}
-                                >
-                                    <div className="absolute inset-0 bg-black/5 dark:bg-black/10 pointer-events-none" />
+                                {/* Icon container with tactile style-specific rendering */}
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/[0.12] bg-gradient-to-b from-white/[0.08] to-white/[0.02] shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.3)] transition-transform duration-200 group-hover:scale-105 ${action.colorClass}`}>
                                     {action.icon}
                                 </div>
 
                                 {/* Info text */}
-                                <div className="flex flex-col items-center mt-2.5 w-full">
-                                    <span className="text-[11px] font-black text-white group-hover:text-amber-200 transition-colors truncate w-full px-0.5 leading-none font-sans">
+                                <div className="flex flex-col items-center mt-2 w-full">
+                                    <span className="text-[11px] font-black text-zinc-100 group-hover:text-white transition-colors truncate w-full px-0.5 leading-tight font-sans drop-shadow-sm">
                                         {action.label}
                                     </span>
-                                    <span className="text-[8px] font-medium text-zinc-400 mt-1 truncate w-full px-0.5 tracking-tight leading-tight">
+                                    <span className="text-[8.5px] font-medium text-zinc-400 mt-0.5 truncate w-full px-0.5 tracking-tight leading-tight group-hover:text-zinc-300">
                                         {action.sub}
                                     </span>
                                 </div>

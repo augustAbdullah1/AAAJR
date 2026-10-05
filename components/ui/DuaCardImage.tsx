@@ -11,12 +11,12 @@ const DuaCardImage: React.FC<DuaCardImageProps> = ({ text, category, id }) => {
     return (
         <div 
             id={id}
-            className="w-[1080px] h-[1080px] bg-black flex flex-col items-center justify-center p-24 relative overflow-hidden rtl text-right"
+            className="w-[1080px] h-[1080px] bg-black flex flex-col items-center justify-center p-24 relative overflow-hidden rtl text-start"
             style={{ direction: 'rtl' }}
         >
             {/* Background Gradients */}
-            <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-emerald-500/10 rounded-full blur-[200px]" />
-            <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-gold-500/10 rounded-full blur-[200px]" />
+            <div className="absolute top-[-10%] start-[-10%] w-[60%] h-[60%] bg-emerald-500/10 rounded-full blur-[200px]" />
+            <div className="absolute bottom-[-10%] end-[-10%] w-[60%] h-[60%] bg-gold-500/10 rounded-full blur-[200px]" />
             <div className="absolute inset-0 bg-[#020202]" />
             <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05] mix-blend-overlay" />
 

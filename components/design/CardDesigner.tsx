@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Palette, Type, Layout, AlignRight, AlignCenter, AlignLeft, Image as ImageIcon, Sparkles, Droplet, Upload, Maximize, Bold, Italic, Sliders } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { useDropzone } from 'react-dropzone';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 interface CardDesignerProps {
     isOpen: boolean;
@@ -53,6 +54,7 @@ const ASPECT_RATIOS = [
 ];
 
 const CardDesigner: React.FC<CardDesignerProps> = ({ isOpen, onClose, initialText, initialSubtext, type = 'general' }) => {
+    useBodyScrollLock(isOpen);
     const cardRef = useRef<HTMLDivElement>(null);
     const [bgType, setBgType] = useState<'color' | 'image' | 'upload'>('color');
     const [bgClass, setBgClass] = useState(GRADIENTS[1]);

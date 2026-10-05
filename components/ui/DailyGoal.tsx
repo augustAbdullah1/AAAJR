@@ -26,7 +26,7 @@ const DailyGoal: React.FC = () => {
         <TiltCard>
             <div className="relative overflow-hidden rounded-3xl p-4 bg-[var(--card-bg)] border border-black/5 dark:border-[var(--card-border)]  shadow-[0_40px_80px_-20px_rgba(0,0,0,0.4)] group">
                 {/* Decorative Elements */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-rose-500/10 to-orange-500/10 rounded-full blur-[60px] -translate-y-1/2 translate-x-1/2 group-hover:opacity-100 opacity-50 transition-opacity duration-1000"></div>
+                <div className="absolute top-0 end-0 w-32 h-32 bg-gradient-to-br from-rose-500/10 to-orange-500/10 rounded-full blur-[60px] -translate-y-1/2 translate-x-1/2 group-hover:opacity-100 opacity-50 transition-opacity duration-1000"></div>
                 
                 <div className="relative z-10">
                     <div className="flex items-center justify-between mb-4">
@@ -39,10 +39,10 @@ const DailyGoal: React.FC = () => {
                                 <p className="text-[7px] text-[var(--card-text-muted)] uppercase tracking-[0.3em] font-black mt-0.5">DAILY STEPS</p>
                             </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                             <div className="flex items-baseline justify-end">
                                 <span className="text-2xl font-black text-white font-mono tracking-tighter leading-none">{toArabicNumerals(completedGoals.length)}</span>
-                                <span className="text-xs text-rose-400 font-black ml-1">/{toArabicNumerals(goals.length)}</span>
+                                <span className="text-xs text-rose-400 font-black ms-1">/{toArabicNumerals(goals.length)}</span>
                             </div>
                         </div>
                     </div>

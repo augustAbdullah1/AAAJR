@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Palette, Maximize, Minimize, Trash2, X, Sliders, Image as ImageIcon, Layout, Eye, Sparkles, Wand2, Paintbrush } from 'lucide-react';
 import type { Settings, WidgetInstance, WidgetStyle, WidgetSize } from '../../types';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 export const WIDGET_SIZES: { id: WidgetSize; label: string; desc: string; grid: string }[] = [
     { id: '1x1', label: 'أيقونة', desc: 'أيقونة ١×١ دائرية', grid: 'w-6 h-6 rounded-full' },
@@ -41,6 +42,7 @@ interface WidgetCustomizerProps {
 }
 
 export const WidgetCustomizerModal: React.FC<WidgetCustomizerProps> = ({ widget, onUpdate, onClose, settings, setSettings }) => {
+    useBodyScrollLock(true);
     const [activeTab, setActiveTab] = useState<'layout' | 'design' | 'presets'>('layout');
     const accentColor = settings.primaryColor || '#eab308';
 

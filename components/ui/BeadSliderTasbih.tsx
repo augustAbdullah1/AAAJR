@@ -392,7 +392,7 @@ export const BeadSliderTasbih: React.FC<BeadSliderTasbihProps> = ({
                 )}
 
                 {/* Real-time Counters */}
-                <div className="flex items-baseline gap-3.5 text-right">
+                <div className="flex items-baseline gap-3.5 text-start">
                     <AnimatePresence mode="popLayout">
                         <motion.span 
                             key={localCount}

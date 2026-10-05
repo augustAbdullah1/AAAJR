@@ -1,426 +1,545 @@
-import { UnifiedHeader } from '../ui/UnifiedHeader';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-    BookOpen, Play, Pause, Search, ChevronLeft, ChevronRight, Headphones, 
-    Star, Sparkles, Clock, Volume2, FastForward, Rewind, Sliders, ArrowDownToLine, Bookmark, X, List, Share2
+  BookOpen, Play, Pause, Search, ChevronLeft, Headphones, 
+  Star, Sparkles, Clock, Volume2, FastForward, Rewind, ArrowRight,
+  Bookmark, X, List, Share2, Download, RotateCcw, Check
 } from 'lucide-react';
 import { getSurahList } from '../../services/quranService';
-import { toArabicNumerals, useTranslation } from '../../translations';
+import { toArabicNumerals } from '../../translations';
 import type { SurahSummary } from '../../types';
+import { AppSearchBar } from '../ui/AppSearchBar';
+import { M3_SPRINGS } from '../../utils/m3Motion';
+import CardShareModal, { CardShareData } from '../share/CardShareModal';
 
 interface TafsirAudio {
-    id: number;
-    tafsir_id: number;
-    name: string;
-    url: string;
-    sura_id: number;
+  id: number;
+  tafsir_id: number;
+  name: string;
+  url: string;
+  sura_id: number;
 }
 
 const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
-const TafsirTab: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-    const t = useTranslation();
-    const [tafsirData, setTafsirData] = useState<TafsirAudio[]>([]);
-    const [surahList, setSurahList] = useState<SurahSummary[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
-    const [currentPlaying, setCurrentPlaying] = useState<string | null>(null);
-    const [playbackSpeed, setPlaybackSpeed] = useState(1);
-    const [progress, setProgress] = useState(0);
-    const [currentTimeDisplay, setCurrentTimeDisplay] = useState('0:00');
-    const [durationDisplay, setDurationDisplay] = useState('0:00');
-    const [toastMsg, setToastMsg] = useState<string | null>(null);
+interface TafsirTabProps {
+  onBack: () => void;
+  isEnglish?: boolean;
+}
 
-    // Bookmarks state
-    const [bookmarks, setBookmarks] = useState<string[]>(() => {
-        try {
-            return JSON.parse(localStorage.getItem('ajar_tafsir_bookmarks') || '[]');
-        } catch {
-            return [];
-        }
+export const TafsirTab: React.FC<TafsirTabProps> = ({ onBack, isEnglish = false }) => {
+  const [tafsirData, setTafsirData] = useState<TafsirAudio[]>([]);
+  const [surahList, setSurahList] = useState<SurahSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
+  const [currentPlaying, setCurrentPlaying] = useState<string | null>(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [progress, setProgress] = useState(0);
+  const [currentTimeDisplay, setCurrentTimeDisplay] = useState('0:00');
+  const [durationDisplay, setDurationDisplay] = useState('0:00');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [shareCardData, setShareCardData] = useState<CardShareData | null>(null);
+  const [isCardShareOpen, setIsCardShareOpen] = useState(false);
+
+  // Bookmarks state
+  const [bookmarks, setBookmarks] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ajar_tafsir_bookmarks') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem('ajar_tafsir_bookmarks', JSON.stringify(bookmarks));
+  }, [bookmarks]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2800);
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [tafsirRes, surahs] = await Promise.all([
+          fetch('https://www.mp3quran.net/api/v3/tafsir?language=ar'),
+          getSurahList()
+        ]);
+        const data = await tafsirRes.json();
+        setTafsirData(data.tafasir?.soar || []);
+        setSurahList(surahs || []);
+      } catch (error) {
+        console.error('Error fetching tafsir data:', error);
+        showToast(isEnglish ? 'Could not load audio tafsir data' : 'تعذر جلب بيانات التفسير الصوتي من الخادم.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+    
+    audioRef.current = new Audio();
+    const audio = audioRef.current;
+    
+    const updateProgress = () => {
+      if (audio.duration) {
+        setProgress((audio.currentTime / audio.duration) * 100);
+        
+        const curM = Math.floor(audio.currentTime / 60);
+        const curS = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
+        setCurrentTimeDisplay(`${curM}:${curS}`);
+
+        const durM = Math.floor(audio.duration / 60);
+        const durS = Math.floor(audio.duration % 60).toString().padStart(2, '0');
+        setDurationDisplay(`${durM}:${durS}`);
+      }
+    };
+
+    const handleEnded = () => {
+      setCurrentPlaying(null);
+      setProgress(0);
+    };
+    
+    audio.addEventListener('timeupdate', updateProgress);
+    audio.addEventListener('ended', handleEnded);
+    
+    return () => {
+      audio.removeEventListener('timeupdate', updateProgress);
+      audio.removeEventListener('ended', handleEnded);
+      audio.pause();
+      audio.src = '';
+    };
+  }, [isEnglish]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed]);
+
+  const playAudio = (url: string) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (currentPlaying === url) {
+      if (audio.paused) {
+        audio.play().catch(err => console.log(err));
+      } else {
+        audio.pause();
+        setCurrentPlaying(null);
+      }
+    } else {
+      audio.src = url;
+      audio.playbackRate = playbackSpeed;
+      audio.play()
+        .then(() => {
+          setCurrentPlaying(url);
+          if ('vibrate' in navigator) navigator.vibrate(10);
+        })
+        .catch(err => {
+          console.error("Audio playback error:", err);
+          showToast(isEnglish ? "Could not play this audio track" : "عذراً، تعذر تشغيل هذا المقطع الصوتي");
+        });
+    }
+  };
+
+  const handleShareCard = (trackName?: string) => {
+    const title = trackName || currentTrackName || (isEnglish ? 'Tafsir Lesson' : 'درس في التفسير القرآني');
+    setShareCardData({
+      type: 'general',
+      title: title,
+      subtitle: isEnglish ? 'Quranic Tafsir & Contemplation' : 'التفسير القرآني وتدبر آيات الله',
+      content: `« دروس التفسير والتدبر لكتاب الله العظيم »\n${title}`,
+      source: 'موسوعة التفسير • تطبيق آجر',
+      badge: isEnglish ? 'Tafsir Lesson' : 'درس تفسير',
     });
+    setIsCardShareOpen(true);
+  };
 
-    const audioRef = useRef<HTMLAudioElement | null>(null);
+  const skipTime = (amount: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime += amount;
+      if ('vibrate' in navigator) navigator.vibrate(8);
+    }
+  };
 
-    useEffect(() => {
-        localStorage.setItem('ajar_tafsir_bookmarks', JSON.stringify(bookmarks));
-    }, [bookmarks]);
+  const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (audioRef.current && audioRef.current.duration) {
+      const val = parseFloat(e.target.value);
+      const newTime = (val / 100) * audioRef.current.duration;
+      audioRef.current.currentTime = newTime;
+      setProgress(val);
+    }
+  };
 
-    const showToast = (msg: string) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(null), 3000);
-    };
+  const toggleBookmark = (url: string) => {
+    if ('vibrate' in navigator) navigator.vibrate(12);
+    const isExists = bookmarks.includes(url);
+    if (isExists) {
+      setBookmarks(prev => prev.filter(b => b !== url));
+      showToast(isEnglish ? 'Removed from saved lessons' : 'تمت الإزالة من المحفوظات');
+    } else {
+      setBookmarks(prev => [...prev, url]);
+      showToast(isEnglish ? 'Saved to lesson bookmarks' : 'تم الحفظ في محفوظات الدروس التفسيرية');
+    }
+  };
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                setLoading(true);
-                const [tafsirRes, surahs] = await Promise.all([
-                    fetch('https://www.mp3quran.net/api/v3/tafsir?language=ar'),
-                    getSurahList()
-                ]);
-                const data = await tafsirRes.json();
-                setTafsirData(data.tafasir.soar || []);
-                setSurahList(surahs);
-            } catch (error) {
-                console.error('Error fetching tafsir data:', error);
-                showToast("تعذر جلب بيانات التفسير الصوتي من الخادم.");
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-        
-        audioRef.current = new Audio();
-        const audio = audioRef.current;
-        
-        const updateProgress = () => {
-            if (audio.duration) {
-                setProgress((audio.currentTime / audio.duration) * 100);
-                
-                const curM = Math.floor(audio.currentTime / 60);
-                const curS = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
-                setCurrentTimeDisplay(`${curM}:${curS}`);
+  const groupedData = useMemo(() => {
+    return tafsirData.reduce((acc, item) => {
+      if (!acc[item.sura_id]) acc[item.sura_id] = [];
+      acc[item.sura_id].push(item);
+      return acc;
+    }, {} as Record<number, TafsirAudio[]>);
+  }, [tafsirData]);
 
-                const durM = Math.floor(audio.duration / 60);
-                const durS = Math.floor(audio.duration % 60).toString().padStart(2, '0');
-                setDurationDisplay(`${durM}:${durS}`);
-            }
-        };
-
-        const handleEnded = () => {
-            setCurrentPlaying(null);
-            setProgress(0);
-        };
-        
-        audio.addEventListener('timeupdate', updateProgress);
-        audio.addEventListener('ended', handleEnded);
-        
-        return () => {
-            audio.removeEventListener('timeupdate', updateProgress);
-            audio.removeEventListener('ended', handleEnded);
-            audio.pause();
-            audio.src = '';
-        };
-    }, []);
-
-    useEffect(() => {
-        if (audioRef.current) {
-            audioRef.current.playbackRate = playbackSpeed;
-        }
-    }, [playbackSpeed]);
-
-    const playAudio = (url: string) => {
-        const audio = audioRef.current;
-        if (!audio) return;
-
-        if (currentPlaying === url) {
-            if (audio.paused) {
-                audio.play().catch(err => console.log(err));
-            } else {
-                audio.pause();
-                setCurrentPlaying(null);
-            }
-        } else {
-            audio.src = url;
-            audio.playbackRate = playbackSpeed;
-            audio.play()
-                .then(() => {
-                    setCurrentPlaying(url);
-                })
-                .catch(err => {
-                    console.error("Audio playback error:", err);
-                    showToast("عذراً، لم نتمكن من تشغيل هذا المقطع الصوتي");
-                });
-        }
-    };
-
-    const skipTime = (amount: number) => {
-        if (audioRef.current) {
-            audioRef.current.currentTime += amount;
-        }
-    };
-
-    const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (audioRef.current && audioRef.current.duration) {
-            const val = parseFloat(e.target.value);
-            const newTime = (val / 100) * audioRef.current.duration;
-            audioRef.current.currentTime = newTime;
-            setProgress(val);
-        }
-    };
-
-    const toggleBookmark = (url: string) => {
-        const isExists = bookmarks.includes(url);
-        if (isExists) {
-            setBookmarks(prev => prev.filter(b => b !== url));
-            showToast("تمت الإزالة من المحفوظات");
-        } else {
-            setBookmarks(prev => [...prev, url]);
-            showToast("تم الحفظ في محفوظات الدرس التفسيري");
-        }
-    };
-
-    const groupedData = useMemo(() => {
-        return tafsirData.reduce((acc, item) => {
-            if (!acc[item.sura_id]) acc[item.sura_id] = [];
-            acc[item.sura_id].push(item);
-            return acc;
-        }, {} as Record<number, TafsirAudio[]>);
-    }, [tafsirData]);
-
-    const filteredSurahs = useMemo(() => {
-        return surahList.filter(s => 
-            (s.name.includes(searchQuery) || s.number.toString() === searchQuery) &&
-            groupedData[s.number]
-        );
-    }, [surahList, searchQuery, groupedData]);
-
-    const selectedSurahName = useMemo(() => {
-        return surahList.find(s => s.number === selectedSurah)?.name || '';
-    }, [surahList, selectedSurah]);
-
-    const currentTrackName = useMemo(() => {
-        if (!currentPlaying) return '';
-        return tafsirData.find(d => d.url === currentPlaying)?.name || '';
-    }, [tafsirData, currentPlaying]);
-
-    return (
-        <div id="tafsir-tab" className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent overflow-hidden text-[var(--card-text)] relative font-sans select-none">
-            <div className="pt-4 w-full z-20 relative px-2">
-                <UnifiedHeader title="التفسير الصوتي" subtitle="تفسير الطبري" icon={<Sparkles className="w-5 h-5"/>} color="var(--theme-accent, var(--theme-accent))" />
-            </div>
-
-            {/* Elegant Background Shadows */}
-            <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute top-0 left-0 w-[90vw] h-[90vw] bg-indigo-600/10 rounded-full blur-[130px] mix-blend-screen" />
-                <div className="absolute bottom-0 right-0 w-[80vw] h-[80vw] bg-purple-600/5 rounded-full blur-[110px] mix-blend-screen" />
-                <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03] mix-blend-overlay" />
-            </div>
-
-            {/* Custom Interactive Toast Messages */}
-            <AnimatePresence>
-                {toastMsg && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -20, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -25, scale: 0.95 }}
-                        className="absolute top-6 left-6 right-6 z-[250] flex justify-center pointer-events-none"
-                    >
-                        <div className="pointer-events-auto bg-[#09090b]/90 border border-indigo-500/30 shadow-2xl px-5 py-3 rounded-2xl flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-indigo-400" />
-                            <p className="text-xs font-bold text-indigo-200 text-center">{toastMsg}</p>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Header section */}
-            
-
-            {/* Scrollable content block */}
-            <div className="px-6 py-4 pb-48 space-y-4 relative z-10">
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-24 gap-3">
-                        <div className="w-10 h-10 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 animate-spin" />
-                        <p className="text-[var(--card-text-muted)] text-xs font-bold leading-normal">جاري الاتصال بقاعدة بيانات التفاسير...</p>
-                    </div>
-                ) : (
-                    <AnimatePresence mode="wait">
-                        {!selectedSurah ? (
-                            <motion.div 
-                                key="list-surahs"
-                                initial={{ opacity: 0, y: 15 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -15 }}
-                                className="grid grid-cols-1 gap-2.5"
-                            >
-                                {filteredSurahs.map((surah) => {
-                                    const audioCount = groupedData[surah.number]?.length || 0;
-                                    return (
-                                        <button
-                                            key={surah.number}
-                                            onClick={() => setSelectedSurah(surah.number)}
-                                            className="p-4 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-indigo-500/35 hover:bg-indigo-500/[0.02] transition-all flex items-center justify-between text-right group"
-                                        >
-                                            <ChevronLeft className="w-5 h-5 text-[var(--card-text-muted)] group-hover:text-indigo-400 transition-colors" />
-                                            
-                                            <div className="flex items-center gap-3.5 flex-row-reverse text-right flex-1 min-w-0 pr-1">
-                                                {/* Visual Arabic seal */}
-                                                <div className="w-11 h-11 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-black transition-all">
-                                                    <span className="text-base font-black font-mono">{surah.number}</span>
-                                                </div>
-                                                <div>
-                                                    <h4 className="text-base font-black font-amiri text-[var(--card-text)] mb-0.5 group-hover:text-indigo-300 transition-colors">
-                                                        سورة {surah.name}
-                                                    </h4>
-                                                    <p className="text-[10px] text-[var(--card-text-muted)] font-semibold uppercase tracking-wider">
-                                                        يحتوي على {toArabicNumerals(audioCount)} حكايات صوتية مشذبة
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </button>
-                                    );
-                                })}
-                            </motion.div>
-                        ) : (
-                            <motion.div 
-                                key="list-audio-files"
-                                initial={{ opacity: 0, y: 15 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -15 }}
-                                className="space-y-4"
-                            >
-                                {/* Surah details card */}
-                                <div className="p-6 rounded-3xl bg-indigo-500/5 border border-indigo-500/10 text-center flex flex-col items-center">
-                                    <div className="w-14 h-14 rounded-2xl bg-indigo-500 text-black flex items-center justify-center shadow-lg shadow-indigo-500/20 mb-3 animate-pulse">
-                                        <Headphones size={24} />
-                                    </div>
-                                    <h2 className="text-2xl font-black font-amiri text-[var(--card-text)] mb-1">تفسير سورة {selectedSurahName}</h2>
-                                    <p className="text-xs text-indigo-300/60 leading-relaxed font-medium">سلسلة صوتية كاملة تشرح وتفصّل آيات السورة بالتتابع</p>
-                                </div>
-
-                                <div className="space-y-2 pb-12">
-                                    {groupedData[selectedSurah]?.map((item, index) => {
-                                        const isTrackPlaying = currentPlaying === item.url;
-                                        const isBookmarked = bookmarks.includes(item.url);
-                                        return (
-                                            <div 
-                                                key={item.id}
-                                                className={`p-4 rounded-xl border flex items-center justify-between text-right relative overflow-hidden transition-all ${isTrackPlaying ? 'bg-indigo-500/10 border-indigo-500/40 shadow' : 'bg-[var(--card-bg)] border-[var(--card-border)] hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                                onClick={() => playAudio(item.url)}
-                                            >
-                                                {/* Left controls inside card */}
-                                                <div className="flex items-center gap-2 pr-1" onClick={e => e.stopPropagation()}>
-                                                    <button 
-                                                        onClick={() => toggleBookmark(item.url)}
-                                                        className={`p-2 rounded-lg border transition-colors ${isBookmarked ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'text-[var(--card-text-muted)] border-[var(--card-border)]'}`}
-                                                    >
-                                                        <Bookmark size={14} fill={isBookmarked ? "currentColor" : "none"} />
-                                                    </button>
-                                                    <button 
-                                                        onClick={() => playAudio(item.url)}
-                                                        className={`p-2 rounded-lg border transition-all ${isTrackPlaying ? 'bg-indigo-500 text-black border-transparent shadow' : 'text-indigo-400/80 hover:text-indigo-400 border-[var(--card-border)]'}`}
-                                                    >
-                                                        {isTrackPlaying ? <Pause size={14} /> : <Play size={14} className="translate-x-[0.5px]" />}
-                                                    </button>
-                                                </div>
-
-                                                {/* Right text details */}
-                                                <div className="flex-1 min-w-0 flex items-center gap-3 flex-row-reverse text-right">
-                                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center border text-xs font-black ${isTrackPlaying ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-[var(--card-bg)] text-[var(--card-text-muted)] border-[var(--card-border)]'}`}>
-                                                        {toArabicNumerals(index + 1)}
-                                                    </div>
-                                                    <div className="min-w-0 pr-1">
-                                                        <h4 className={`text-sm font-black truncate leading-tight ${isTrackPlaying ? 'text-indigo-300 font-amiri text-base' : 'text-[var(--card-text-muted)]'}`}>
-                                                            {item.name.replace(`سورة ${selectedSurahName}`, '').trim() || `القسم رقم ${toArabicNumerals(index + 1)}`}
-                                                        </h4>
-                                                        <p className="text-[9px] text-[var(--card-text-muted)] font-semibold select-none">تسجيل استوديو عالي النقاوة</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                )}
-            </div>
-
-            {/* PREMIER DYNAMIC AUDIO PLAYER BAR AT THE BOTTOM */}
-            <AnimatePresence>
-                {currentPlaying && (
-                    <motion.div 
-                        initial={{ y: 150, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: 150, opacity: 0 }}
-                        className="fixed bottom-24 left-4 right-4 z-50 text-right select-none"
-                    >
-                        <div className="bg-[#0b0b0e]/95  border border-[var(--card-border)] rounded-3xl p-5 shadow-2xl relative overflow-hidden">
-                            {/* Linear scrubbing bar */}
-                            <div className="absolute top-0 left-6 right-6 -translate-y-1/2 flex items-center">
-                                <input 
-                                    type="range"
-                                    min="0"
-                                    max="100"
-                                    value={progress}
-                                    onChange={handleProgressChange}
-                                    className="w-full accent-indigo-500 h-1 rounded-full cursor-pointer bg-[var(--card-bg)]"
-                                />
-                            </div>
-
-                            <div className="flex flex-col gap-4">
-                                {/* Top track name & details */}
-                                <div className="flex items-center justify-between text-right flex-row-reverse">
-                                    <div className="flex items-center gap-3 flex-row-reverse text-right min-w-0">
-                                        <div className="w-12 h-12 rounded-xl bg-indigo-500 text-black flex items-center justify-center">
-                                            <Headphones size={20} className="animate-pulse" />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <span className="text-[10px] uppercase font-black tracking-widest text-indigo-400 block mb-0.5">يتم الاستماع حالياً</span>
-                                            <h4 className="text-sm font-black truncate text-[var(--card-text)] leading-tight max-w-[150px]">
-                                                {currentTrackName}
-                                            </h4>
-                                        </div>
-                                    </div>
-
-                                    {/* Speed controller dial */}
-                                    <div className="flex items-center gap-1 bg-[var(--card-bg)] p-0.5 rounded-lg border border-[var(--card-border)]">
-                                        {PLAYBACK_SPEEDS.map(spd => (
-                                            <button 
-                                                key={spd}
-                                                onClick={() => setPlaybackSpeed(spd)}
-                                                className={`px-2 py-1 rounded-3xl text-[9px] font-black transition-all ${playbackSpeed === spd ? 'bg-indigo-500 text-black shadow-sm' : 'text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white'}`}
-                                            >
-                                                {spd}x
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Timer indicators & skipping controls */}
-                                <div className="flex justify-between items-center px-1">
-                                    {/* Timers */}
-                                    <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--card-text-muted)]">
-                                        <span>{currentTimeDisplay}</span>
-                                        <span>/</span>
-                                        <span>{durationDisplay}</span>
-                                    </div>
-
-                                    {/* Forward, Rewind, Play Buttons */}
-                                    <div className="flex items-center gap-4">
-                                        <button 
-                                            onClick={() => skipTime(-15)}
-                                            className="w-8 h-8 rounded-full bg-[var(--card-bg)] flex items-center justify-center text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white border border-[var(--card-border)]"
-                                        >
-                                            <Rewind size={14} />
-                                        </button>
-                                        
-                                        <button 
-                                            onClick={() => playAudio(currentPlaying)}
-                                            className="w-12 h-12 rounded-full bg-indigo-500 text-black flex items-center justify-center active:scale-90 transition-all shadow"
-                                        >
-                                            {audioRef.current?.paused ? <Play size={20} className="translate-x-[0.5px]" /> : <Pause size={20} />}
-                                        </button>
-
-                                        <button 
-                                            onClick={() => skipTime(15)}
-                                            className="w-8 h-8 rounded-full bg-[var(--card-bg)] flex items-center justify-center text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white border border-[var(--card-border)]"
-                                        >
-                                            <FastForward size={14} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
+  const filteredSurahs = useMemo(() => {
+    return surahList.filter(s => 
+      (s.name.includes(searchQuery) || s.number.toString() === searchQuery) &&
+      groupedData[s.number]
     );
+  }, [surahList, searchQuery, groupedData]);
+
+  const selectedSurahName = useMemo(() => {
+    return surahList.find(s => s.number === selectedSurah)?.name || '';
+  }, [surahList, selectedSurah]);
+
+  const currentTrackName = useMemo(() => {
+    if (!currentPlaying) return '';
+    return tafsirData.find(d => d.url === currentPlaying)?.name || '';
+  }, [tafsirData, currentPlaying]);
+
+  return (
+    <div 
+      className="flex flex-col min-h-screen pb-36 pt-2 px-3.5 sm:px-6 max-w-4xl mx-auto w-full select-none bg-[#f8fafd] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] font-sans transition-colors relative" 
+      dir={isEnglish ? 'ltr' : 'rtl'}
+    >
+      
+      {/* 🌟 1. GOOGLE MATERIAL 3 TOP APP BAR */}
+      <header className="w-full flex items-center justify-between gap-3 pt-2 pb-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              if (selectedSurah) {
+                setSelectedSurah(null);
+              } else {
+                onBack();
+              }
+            }}
+            className="w-10 h-10 rounded-full flex items-center justify-center bg-[#f0f4f9] hover:bg-[#e4ecf7] dark:bg-[#1e1f24] dark:hover:bg-[#282a33] text-[#444746] dark:text-[#c4c7c5] transition-colors cursor-pointer active:scale-95 border border-slate-200/60 dark:border-white/[0.04] shadow-2xs"
+            aria-label="Back"
+          >
+            <ArrowRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+          </button>
+          
+          <div className="flex flex-col text-start">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1f1f1f] dark:text-[#e3e3e3]">
+                {selectedSurah ? (isEnglish ? `Surah ${selectedSurahName} Tafsir` : `تفسير سورة ${selectedSurahName}`) : (isEnglish ? 'Audio Tafsir Library' : 'التفسير الصوتي الميسر')}
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff]">
+                {isEnglish ? 'Tabari Tafsir' : 'تفسير الطبري'}
+              </span>
+            </div>
+            <p className="text-xs font-medium text-[#747775] dark:text-[#8e918f] mt-0.5">
+              {isEnglish ? 'Complete audio explanation of the Holy Quran surahs' : 'سلاسل وشروح صوتية لآيات وسور القرآن الكريم'}
+            </p>
+          </div>
+        </div>
+
+        {bookmarks.length > 0 && (
+          <div className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.04] text-[#0b57d0] dark:text-[#a8c7fa]">
+            <Bookmark className="w-3.5 h-3.5 fill-current" />
+            <span>{toArabicNumerals(bookmarks.length)}</span>
+          </div>
+        )}
+      </header>
+
+      {/* Floating Toast Notification */}
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div
+            initial={{ opacity: 0, y: -16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.95 }}
+            className="fixed top-6 left-1/2 -translate-x-1/2 z-[300] bg-[#1f1f1f]/95 dark:bg-white/95 text-white dark:text-[#1f1f1f] px-4 py-2 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-white/20 dark:border-black/10 backdrop-blur-md"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>{toastMsg}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 🌟 2. M3 HERO CARD */}
+      {!selectedSurah && (
+        <motion.div
+          layout
+          transition={M3_SPRINGS.expressiveSpatial}
+          className="w-full mt-2 rounded-[28px] p-5 sm:p-6 bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.05] shadow-2xs relative overflow-hidden flex items-center justify-between gap-4"
+        >
+          <div className="text-start space-y-1 z-10 min-w-0 flex-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0b57d0] dark:text-[#a8c7fa] bg-[#c2e7ff] dark:bg-[#004a77] px-2.5 py-0.5 rounded-full inline-block">
+              {isEnglish ? 'Audio Library' : 'المكتبة الصوتية المسموعة'}
+            </span>
+            <h2 className="text-lg sm:text-xl font-black font-amiri text-[#1f1f1f] dark:text-[#e3e3e3] pt-1">
+              {isEnglish ? 'Listen & Contemplate the Quran' : 'استمع وتدبر معاني آيات الذكر الحكيم'}
+            </h2>
+            <p className="text-xs text-[#444746] dark:text-[#c4c7c5] font-medium leading-relaxed">
+              {isEnglish ? 'High fidelity recordings explained surah by surah according to classic authentic tafsir.' : 'تسجيلات صوتية نقية تشرح السور آية بآية وفق أوثق كتب التفسير بالمأثور.'}
+            </p>
+          </div>
+
+          <div className="w-14 h-14 rounded-[20px] bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] flex items-center justify-center shrink-0 shadow-2xs">
+            <Headphones className="w-7 h-7" />
+          </div>
+        </motion.div>
+      )}
+
+      {/* 🌟 3. UNIFIED SEARCH BAR */}
+      {!selectedSurah && (
+        <div className="mt-3.5 w-full">
+          <AppSearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={isEnglish ? 'Search surah name or number...' : 'ابحث باسم السورة أو رقمها...'}
+            size="sm"
+          />
+        </div>
+      )}
+
+      {/* 🌟 4. SURAHS LIST / SELECTED SURAH TRACKS */}
+      <div className="mt-4 space-y-3">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-8 h-8 rounded-full border-2 border-[#0b57d0] border-t-transparent animate-spin" />
+            <p className="text-xs font-bold text-[#747775] dark:text-[#8e918f]">
+              {isEnglish ? 'Connecting to tafsir database...' : 'جاري الاتصال بقاعدة بيانات التفاسير...'}
+            </p>
+          </div>
+        ) : !selectedSurah ? (
+          /* Grid of Surahs */
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {filteredSurahs.map(surah => {
+              const count = groupedData[surah.number]?.length || 0;
+              return (
+                <button
+                  key={surah.number}
+                  type="button"
+                  onClick={() => {
+                    if ('vibrate' in navigator) navigator.vibrate(8);
+                    setSelectedSurah(surah.number);
+                  }}
+                  className="p-3.5 rounded-[22px] bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] border border-slate-200/60 dark:border-white/[0.05] shadow-2xs flex items-center justify-between text-start transition-all cursor-pointer active:scale-[0.98]"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-[14px] bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff] font-bold font-mono text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                      {toArabicNumerals(surah.number)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-bold font-amiri text-[#1f1f1f] dark:text-[#e3e3e3] truncate">
+                        {isEnglish ? `Surah ${surah.name}` : `سورة ${surah.name}`}
+                      </h3>
+                      <p className="text-[11px] font-medium text-[#747775] dark:text-[#8e918f]">
+                        {toArabicNumerals(count)} {isEnglish ? 'audio lessons' : 'دروس صوتية'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ChevronLeft className="w-4 h-4 text-[#747775] dark:text-[#8e918f] rtl:rotate-0 ltr:rotate-180 shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Tracks for Selected Surah */
+          <div className="space-y-2.5">
+            <div className="p-4 rounded-[22px] bg-[#e8f0fe] dark:bg-[#004a77]/25 border border-[#d3e3fd] dark:border-[#a8c7fa]/20 flex items-center justify-between gap-3 text-start">
+              <div>
+                <h3 className="text-base font-black font-amiri text-[#041e49] dark:text-[#c2e7ff]">
+                  {isEnglish ? `Audio Lessons for Surah ${selectedSurahName}` : `الدروس التفسيرية لسورة ${selectedSurahName}`}
+                </h3>
+                <p className="text-xs font-medium text-[#0b57d0] dark:text-[#a8c7fa] mt-0.5">
+                  {toArabicNumerals(groupedData[selectedSurah]?.length || 0)} {isEnglish ? 'Recorded Lessons' : 'مقطع صوتي متسلسل'}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedSurah(null)}
+                className="px-3 py-1 rounded-full bg-white dark:bg-[#1e1f24] text-xs font-bold text-[#0b57d0] dark:text-[#a8c7fa] shadow-2xs cursor-pointer active:scale-95"
+              >
+                {isEnglish ? 'All Surahs' : 'كافة السور'}
+              </button>
+            </div>
+
+            {groupedData[selectedSurah]?.map((item, idx) => {
+              const isPlaying = currentPlaying === item.url;
+              const isSaved = bookmarks.includes(item.url);
+
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => playAudio(item.url)}
+                  className={`p-3.5 rounded-[22px] border transition-all cursor-pointer flex items-center justify-between gap-3 text-start ${
+                    isPlaying
+                      ? 'bg-[#c2e7ff] dark:bg-[#004a77] border-[#7fcfff] dark:border-[#a8c7fa]/40 shadow-2xs'
+                      : 'bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] border-slate-200/60 dark:border-white/[0.05]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        playAudio(item.url);
+                      }}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-2xs ${
+                        isPlaying
+                          ? 'bg-[#001d35] text-[#c2e7ff]'
+                          : 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49]'
+                      }`}
+                    >
+                      {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ms-0.5" />}
+                    </button>
+
+                    <div className="min-w-0 flex-1">
+                      <h4 className={`text-sm font-bold font-amiri truncate ${
+                        isPlaying ? 'text-[#001d35] dark:text-[#c2e7ff]' : 'text-[#1f1f1f] dark:text-[#e3e3e3]'
+                      }`}>
+                        {item.name || `${isEnglish ? 'Lesson' : 'الدرس'} ${toArabicNumerals(idx + 1)}`}
+                      </h4>
+                      <p className={`text-[11px] font-medium ${
+                        isPlaying ? 'text-[#003355] dark:text-[#a8c7fa]' : 'text-[#747775] dark:text-[#8e918f]'
+                      }`}>
+                        {isEnglish ? 'Tafsir Tabari' : 'تفسير الإمام الطبري'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleBookmark(item.url);
+                    }}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                      isSaved
+                        ? 'text-amber-500 bg-amber-500/15'
+                        : 'text-[#747775] dark:text-[#8e918f] hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    <Bookmark className="w-4 h-4" fill={isSaved ? "currentColor" : "none"} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 🌟 5. DOCKED M3 FLOATING AUDIO PLAYER */}
+      <AnimatePresence>
+        {currentPlaying && (
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 30 }}
+            transition={M3_SPRINGS.expressiveSpatial}
+            className="fixed bottom-20 left-3.5 right-3.5 sm:left-auto sm:right-auto sm:w-[480px] sm:max-w-full z-[150] rounded-[24px] p-4 bg-[#1f1f1f]/95 dark:bg-[#282a33]/95 border border-white/10 text-white shadow-2xl backdrop-blur-xl"
+            dir={isEnglish ? 'ltr' : 'rtl'}
+          >
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <div className="min-w-0 flex-1 text-start">
+                <span className="text-[10px] font-bold text-amber-300 block uppercase tracking-wider">
+                  {isEnglish ? 'Now Playing' : 'جاري الاستماع للدرس'}
+                </span>
+                <h4 className="text-xs font-bold font-amiri text-white leading-snug break-words">
+                  {currentTrackName || (isEnglish ? 'Tafsir Lesson' : 'درس تفسيري')}
+                </h4>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => handleShareCard()}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                  title={isEnglish ? 'Share as Islamic Card' : 'مشاركة كبطاقة مصممة'}
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                </button>
+
+                {/* Playback speed selector */}
+                <button
+                  onClick={() => {
+                    const currentIdx = PLAYBACK_SPEEDS.indexOf(playbackSpeed);
+                    const nextSpeed = PLAYBACK_SPEEDS[(currentIdx + 1) % PLAYBACK_SPEEDS.length];
+                    setPlaybackSpeed(nextSpeed);
+                    if ('vibrate' in navigator) navigator.vibrate(8);
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-mono font-bold hover:bg-white/25 cursor-pointer"
+                >
+                  {playbackSpeed}x
+                </button>
+              </div>
+            </div>
+
+            {/* Slider progress */}
+            <div className="space-y-1 mb-2">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={progress}
+                onChange={handleProgressChange}
+                className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-amber-400"
+              />
+              <div className="flex justify-between text-[10px] font-mono opacity-70">
+                <span>{currentTimeDisplay}</span>
+                <span>{durationDisplay}</span>
+              </div>
+            </div>
+
+            {/* Audio Action Buttons */}
+            <div className="flex items-center justify-center gap-4">
+              <button
+                onClick={() => skipTime(-10)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer text-xs flex items-center gap-1 font-mono"
+                title="-10s"
+              >
+                <Rewind className="w-3.5 h-3.5" />
+                <span>10s</span>
+              </button>
+
+              <button
+                onClick={() => playAudio(currentPlaying)}
+                className="w-10 h-10 rounded-full bg-amber-400 text-black flex items-center justify-center font-bold shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              >
+                {audioRef.current?.paused ? <Play className="w-4 h-4 fill-current ms-0.5" /> : <Pause className="w-4 h-4" />}
+              </button>
+
+              <button
+                onClick={() => skipTime(10)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer text-xs flex items-center gap-1 font-mono"
+                title="+10s"
+              >
+                <FastForward className="w-3.5 h-3.5" />
+                <span>10s</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Islamic Card Share Modal */}
+      <CardShareModal
+        isOpen={isCardShareOpen}
+        onClose={() => setIsCardShareOpen(false)}
+        data={shareCardData}
+        isEnglish={isEnglish}
+      />
+    </div>
+  );
 };
 
 export default TafsirTab;

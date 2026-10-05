@@ -1,11 +1,11 @@
 
-export type Tab = 'home' | 'quran' | 'duas' | 'tasbih' | 'settings' | 'audio' | 'about' | 'widgets';
+export type Tab = 'home' | 'search' | 'sections' | 'quran' | 'duas' | 'tasbih' | 'settings' | 'audio' | 'about' | 'widgets' | 'profile';
 
 export type Theme = 'light_matte' | 'dark_matte';
 
-export type AppStyle = 'classic' | 'modern' | 'glass' | 'neon' | 'mystic' | 'brutalist';
+export type AppStyle = 'main';
 
-export type ViewState = 'menu' | 'duas' | 'prayer_full' | 'qibla' | 'profile' | 'settings' | 'asmaul_husna' | 'hadith' | 'tafsir' | 'tafsir_books';
+export type ViewState = 'menu' | 'duas' | 'prayer_full' | 'qibla' | 'profile' | 'settings' | 'asmaul_husna' | 'hadith' | 'tafsir' | 'tafsir_books' | 'cards';
 
 export interface Dhikr {
   id: number;
@@ -21,6 +21,7 @@ export interface Dua {
   ARABIC_TEXT: string;
   TRANSLATED_TEXT: string;
   repeat?: number; // Added repeat
+  BOTTOM_NOTE?: string;
   [key: string]: any; 
 }
 
@@ -131,6 +132,12 @@ export interface Profile {
   level: number;
   xp?: number;
   prayersCompleted?: number;
+  city?: string;
+  location?: { lat: number; lng: number };
+  bookmarks?: Bookmark[];
+  lastReadPage?: number;
+  lastReadSurah?: number;
+  lastReadAyah?: number;
   history: ActivityItem[];
   companion?: {
     name: string;
@@ -158,6 +165,7 @@ export interface Bookmark {
     id: string;
     surah: number;
     ayah: number;
+    page?: number;
     timestamp: string;
     label?: string;
 }
@@ -233,16 +241,20 @@ export interface Settings {
     widgetGlass?: number;
     widgetFrosted?: number;
     widgetBorderRadius: number;
+    appCornerRadius?: number;
     widgetBorderIntensity?: number;
     enableWidgetGlow: boolean;
     enableWidgetBorderBeam: boolean;
     widgetHoverEffect: 'scale' | 'lift' | 'tilt' | 'none';
     showQuickThemes: boolean;
-    prayerWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy' | 'liquid_glass';
+    prayerWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy';
+    prayerWidgetGradient?: boolean;
+    prayerProximityPulse?: boolean;
+    oledMode?: boolean;
     ramadanWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'calligraphy' | 'andalusian';
-    hadithWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
-    sectionsWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass';
-    duaWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'liquid_glass' | 'andalusian';
+    hadithWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon';
+    sectionsWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon';
+    duaWidgetShape?: 'classic' | 'modern' | 'minimal' | 'neon' | 'andalusian';
     samsungNowBarEnabled?: boolean;
     nowBarDesignStyle?: 'golden_glow' | 'emerald_luxury' | 'deep_mystic' | 'glass_transparent';
     notificationDesignStyle?: 'elegant_compact' | 'vibrant_expanded' | 'aurora_glow' | 'classic_card';
@@ -270,6 +282,38 @@ export interface Settings {
     globalBackgroundOpacity?: number;
     globalBackgroundColor?: string;
     globalBackgroundGradient?: string;
+    // Deep Location & High Altitude Settings
+    autoDetectLocation?: boolean;
+    asrJurisdiction?: 'standard' | 'hanafi';
+    highAltitudeAdjustment?: boolean;
+    highAltitudeFloors?: number;
+    highLatitudeMethod?: 'none' | 'angle_based' | 'one_seventh' | 'middle_night';
+    manualPrayerOffsets?: { fajr: number; sunrise: number; dhuhr: number; asr: number; maghrib: number; isha: number };
+    autoAtmosphericSkyColors?: boolean;
+    customFontScaleNumber?: number;
+    // Accessibility & Onboarding
+    colorblindMode?: 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'monochrome';
+    highContrastMode?: boolean;
+    animationsEnabled?: boolean;
+    hasCompletedOnboarding?: boolean;
+    // New Advanced Settings (Granular Notifications, Privacy & Performance)
+    batterySaverMode?: boolean;
+    appLockEnabled?: boolean;
+    appLockPin?: string;
+    stealthMode?: boolean;
+    privacyShield?: boolean;
+    keepScreenAwake?: boolean;
+    athanVoice?: 'makkah' | 'madinah' | 'quds' | 'soft_chime';
+    notifyFajr?: boolean;
+    notifyDhuhr?: boolean;
+    notifyAsr?: boolean;
+    notifyMaghrib?: boolean;
+    notifyIsha?: boolean;
+    notifyMorningDhikr?: boolean;
+    notifyEveningDhikr?: boolean;
+    notifyFridayKahf?: boolean;
+    notifyQiyam?: boolean;
+    autoDndPrayer?: boolean;
 }
 
 // --- New Tracking Interfaces ---

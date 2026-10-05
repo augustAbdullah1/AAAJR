@@ -98,7 +98,7 @@ const CounterTab: React.FC<CounterTabProps> = ({ settings, profile, setProfile }
     };
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-[#000] relative overflow-hidden rtl font-sans bg-transparent">
+        <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent relative overflow-hidden rtl font-sans">
             {/* Background Effects */}
             <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.04] mix-blend-overlay pointer-events-none z-0" />
             <div className="absolute top-[10%] left-[20%] w-[50vw] h-[50vw] bg-[var(--theme-accent)]/10 rounded-full blur-[100px] pointer-events-none mix-blend-screen z-0" />

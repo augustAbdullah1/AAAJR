@@ -3,9 +3,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import Spinner from '../ui/Spinner';
+import BackButton from '../ui/BackButton';
 
 import { logActivity } from '../../services/activityService';
 import { Profile } from '../../types';
+import { useBackButton } from '../../hooks/useBackButton';
+import { requestAppGeolocation } from '../../services/permissionsService';
 
 // Coordinates of the Kaaba in Mecca
 const KAABA_LAT = 21.4225;
@@ -17,8 +20,8 @@ const toDegrees = (rad: number) => rad * (180 / Math.PI);
 
 interface QiblaTabProps {
     onBack?: () => void;
-    profile: Profile;
-    setProfile: React.Dispatch<React.SetStateAction<Profile>>;
+    profile?: Profile;
+    setProfile?: React.Dispatch<React.SetStateAction<Profile>>;
 }
 
 const QiblaTab: React.FC<QiblaTabProps> = ({ onBack, profile, setProfile }) => {
@@ -27,6 +30,14 @@ const QiblaTab: React.FC<QiblaTabProps> = ({ onBack, profile, setProfile }) => {
     const [error, setError] = useState<string | null>(null);
     const [permissionState, setPermissionState] = useState<'prompt' | 'granted' | 'denied'>('prompt');
     const [isLoading, setIsLoading] = useState(true);
+
+    useBackButton('qibla-tab', true, () => {
+        if (onBack) {
+            onBack();
+            return true;
+        }
+        return false;
+    }, 10);
 
     const calculateQiblaDirection = useCallback((lat: number, lon: number) => {
         const latK = toRadians(KAABA_LAT);
@@ -62,22 +73,13 @@ const QiblaTab: React.FC<QiblaTabProps> = ({ onBack, profile, setProfile }) => {
         setIsLoading(true);
         setError(null);
 
-        if (!navigator.geolocation) {
-            setError("خدمة تحديد الموقع غير مدعومة.");
+        const geoResult = await requestAppGeolocation();
+        if (geoResult.success && geoResult.coords) {
+            calculateQiblaDirection(geoResult.coords.latitude, geoResult.coords.longitude);
+        } else {
+            setError(geoResult.error || "يرجى تفعيل خدمة الموقع لحساب اتجاه القبلة.");
             setIsLoading(false);
-            return;
         }
-
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const { latitude, longitude } = position.coords;
-                calculateQiblaDirection(latitude, longitude);
-            },
-            () => {
-                setError("يرجى تفعيل خدمة الموقع.");
-                setIsLoading(false);
-            }
-        );
         
         const DO = window.DeviceOrientationEvent as any;
         if (typeof DO.requestPermission === 'function') {
@@ -231,7 +233,8 @@ const QiblaTab: React.FC<QiblaTabProps> = ({ onBack, profile, setProfile }) => {
     }
 
     return (
-        <div className="min-h-[500px] flex flex-col pt-4">
+        <div className="min-h-[500px] flex flex-col pt-4 relative">
+            {onBack && <BackButton onClick={onBack} />}
             <div className="flex-1 flex flex-col justify-center">
                 {renderContent()}
             </div>

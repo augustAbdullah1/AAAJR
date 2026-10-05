@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <g fill="currentColor">
+    <!-- Alif Stem -->
+    <rect x="390" y="130" width="18" height="185" rx="1" />
+    
+    <!-- Maddah / Hamza -->
+    <path d="M 376,112 C 382,107 388,107 394,112 C 400,117 406,117 412,112 C 418,107 424,107 430,112 L 426,118 C 422,114 418,114 414,118 C 408,122 402,122 396,118 C 390,114 386,114 382,118 Z" />
+    
+    <!-- Jeem-Ra top block (Jeem head) -->
+    <path d="M 220,150 L 340,150 C 352,150 358,156 358,168 L 358,212 L 220,240 Z" />
+    
+    <!-- Jeem-Ra bottom block (Ra tail and Jeem body) -->
+    <path d="M 183,253 L 358,218 L 358,280 L 183,280 L 80,315 L 80,385 L 183,280 Z" />
+    
+    <!-- Diamond dot of Jeem -->
+    <path d="M 295,315 L 310,330 L 295,345 L 280,330 Z" />
+  </g>
+</svg>

@@ -1,466 +1,551 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, ChevronLeft, BookOpen, Heart, Info, Star, ShieldCheck, CheckCircle2, Sparkles, Quote, Check, Search, Share2, Copy, Flame, Calendar, Award, X } from 'lucide-react';
-import BackButton from '../ui/BackButton';
+import { 
+  BookOpen, Heart, Star, CheckCircle2, Sparkles, Quote, Check, 
+  Search, Share2, Copy, Flame, Award, ChevronRight, Info, Zap, Bookmark,
+  Layers, ArrowRight, X, ExternalLink
+} from 'lucide-react';
 import { SUNNAHS, SUNNAH_CATEGORIES, Sunnah } from '../../constants/sunnahData';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import confetti from 'canvas-confetti';
 import { toArabicNumerals, useNumberFormatter } from '../../translations';
 import { logActivity } from '../../services/activityService';
-import { FinderSearch } from '../ui/FinderSearch';
+import { M3_SPRINGS } from '../../utils/m3Motion';
+import { AppSearchBar } from '../ui/AppSearchBar';
 import type { Profile, Settings } from '../../types';
+import CardShareModal, { CardShareData } from '../share/CardShareModal';
 
 interface SunnahGuideTabProps {
-    onBack: () => void;
-    settings: Settings;
-    profile: Profile;
-    setProfile: React.Dispatch<React.SetStateAction<Profile>>;
+  onBack: () => void;
+  settings: Settings;
+  profile?: Profile;
+  setProfile?: React.Dispatch<React.SetStateAction<Profile>>;
 }
 
-const SunnahGuideTab: React.FC<SunnahGuideTabProps> = ({ onBack, settings, profile, setProfile }) => {
-    const formatNumber = useNumberFormatter(settings);
-    const [activeCategory, setActiveCategory] = useState('all');
-    const [selectedSunnah, setSelectedSunnah] = useState<Sunnah | null>(null);
-    const [practicedSunnahs, setPracticedSunnahs] = useLocalStorage<string[]>('practiced_sunnahs', []);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [toast, setToast] = useState<string | null>(null);
+export const SunnahGuideTab: React.FC<SunnahGuideTabProps> = ({ 
+  onBack, 
+  settings, 
+  profile, 
+  setProfile 
+}) => {
+  const isEnglish = settings?.language === 'en';
+  const formatNumber = useNumberFormatter(settings);
 
-    const showToast = (message: string) => {
-        setToast(message);
-        setTimeout(() => setToast(null), 3500);
-    };
+  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [selectedSunnah, setSelectedSunnah] = useState<Sunnah | null>(null);
+  const [practicedSunnahs, setPracticedSunnahs] = useLocalStorage<string[]>('practiced_sunnahs', []);
+  const [bookmarks, setBookmarks] = useLocalStorage<string[]>('sunnah_bookmarks_v1', ['1', '5']);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const [shareCardData, setShareCardData] = useState<CardShareData | null>(null);
+  const [isCardShareOpen, setIsCardShareOpen] = useState(false);
 
-    // Daily Sunnah Challenge State
-    const dailySunnah = useMemo(() => {
-        const now = new Date();
-        const start = new Date(now.getFullYear(), 0, 0);
-        const diff = now.getTime() - start.getTime();
-        const oneDay = 1000 * 60 * 60 * 24;
-        const dayOfYear = Math.floor(diff / oneDay);
-        const index = dayOfYear % SUNNAHS.length;
-        return SUNNAHS[index];
-    }, []);
+  const showToast = (message: string) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 2500);
+  };
 
-    const handleMarkPracticed = (e?: React.MouseEvent, sunnahId?: string) => {
-        if (e) e.stopPropagation();
-        const idToMark = sunnahId || selectedSunnah?.id;
-        if (!idToMark) return;
+  // Daily Sunnah Challenge State
+  const dailySunnah = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const diff = now.getTime() - start.getTime();
+    const oneDay = 1000 * 60 * 60 * 24;
+    const dayOfYear = Math.floor(diff / oneDay);
+    const index = dayOfYear % SUNNAHS.length;
+    return SUNNAHS[index];
+  }, []);
 
-        const sunnah = SUNNAHS.find(s => s.id === idToMark);
-        const isAlreadyPracticed = practicedSunnahs.includes(idToMark);
+  const handleMarkPracticed = (e?: React.MouseEvent, sunnahId?: string) => {
+    if (e) e.stopPropagation();
+    const idToMark = sunnahId || selectedSunnah?.id;
+    if (!idToMark) return;
 
-        if (!isAlreadyPracticed) {
-            setPracticedSunnahs(prev => [...prev, idToMark]);
-            confetti({
-                particleCount: 80,
-                spread: 60,
-                origin: { y: 0.8 },
-                colors: ['#10b981', '#fbbf24', '#ffffff']
-            });
+    const sunnah = SUNNAHS.find(s => s.id === idToMark);
+    const isAlreadyPracticed = practicedSunnahs.includes(idToMark);
 
-            showToast('تقبل الله منك! تم تسجيل إحياء هذه السنة وإضافتها لسجل أعمالك 🌱💫');
+    if (!isAlreadyPracticed) {
+      setPracticedSunnahs(prev => [...prev, idToMark]);
+      if ('vibrate' in navigator) navigator.vibrate([15, 30, 15]);
+      confetti({
+        particleCount: 50,
+        spread: 50,
+        origin: { y: 0.8 },
+        colors: ['#0b57d0', '#10b981', '#ffffff']
+      });
 
-            if (sunnah) {
-                logActivity(profile, setProfile, {
-                    type: 'achievement',
-                    target: sunnah.title,
-                    value: 1,
-                    detail: `أحيى سنة: ${sunnah.title}`
-                });
-            }
-        } else {
-            setPracticedSunnahs(prev => prev.filter(id => id !== idToMark));
-            showToast('تم إزالة علامة الإحياء للسنة النبوية.');
-            
-            if (sunnah) {
-                logActivity(profile, setProfile, {
-                    type: 'achievement',
-                    target: sunnah.title,
-                    value: -1,
-                    detail: `تراجع عن إحياء سنة: ${sunnah.title}`
-                });
-            }
-        }
-    };
+      showToast(isEnglish ? 'Sunnah marked as practiced! ✨' : 'تقبل الله منك! تم تسجيل إحياء هذه السنة النبوية 🌱✨');
 
-    const handleCopyHadith = (text: string, title: string) => {
-        const textToCopy = `✨ سنة نبوية مهجورة: [ ${title} ] ✨\n\nالحديث الشريف:\n"${text}"\n\nتطبيق آجر 💚`;
-        navigator.clipboard.writeText(textToCopy);
-        showToast('تم نسخ الحديث الشريف إلى الحافظة بنجاح! جاهز للمشاركة والنشر 📋✨');
-    };
+      if (sunnah && profile && setProfile) {
+        logActivity(profile, setProfile, {
+          type: 'achievement',
+          target: sunnah.title,
+          value: 1,
+          detail: `أحيى سنة: ${sunnah.title}`
+        });
+      }
+    } else {
+      setPracticedSunnahs(prev => prev.filter(id => id !== idToMark));
+      if ('vibrate' in navigator) navigator.vibrate(10);
+      showToast(isEnglish ? 'Mark removed' : 'تم إلغاء علامة إحياء السنة.');
+      
+      if (sunnah && profile && setProfile) {
+        logActivity(profile, setProfile, {
+          type: 'achievement',
+          target: sunnah.title,
+          value: -1,
+          detail: `تراجع عن إحياء سنة: ${sunnah.title}`
+        });
+      }
+    }
+  };
 
-    const handleShareSunnah = async (sunnah: Sunnah) => {
-        const text = `💚 إحياء السنن النبوية المتروكة 💚\n\nالسنة الشريفة: ${sunnah.title}\nالحديث المروي: "${sunnah.hadith}"\n\nطريقة التطبيق العملي:\n${sunnah.method}\n\nفضلها وثمرتها الإيمانية:\n${sunnah.virtue}\n\nتطبيق آجر - رفيقك المؤمن 🤍`;
-        if (navigator.share) {
-            try {
-                await navigator.share({
-                    title: `سنة: ${sunnah.title}`,
-                    text: text,
-                });
-            } catch (err) {
-                console.log('Error sharing', err);
-            }
-        } else {
-            navigator.clipboard.writeText(text);
-            showToast('تم نسخ تفاصيل السنة الشريفة! شاركها الآن مع أحبابك واكسب أجرهم 📋💚');
-        }
-    };
+  const toggleBookmark = (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if ('vibrate' in navigator) navigator.vibrate(10);
+    setBookmarks(prev => {
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter(b => b !== id) : [...prev, id];
+      showToast(exists ? (isEnglish ? 'Removed from favorites' : 'تمت الإزالة من المفضلة') : (isEnglish ? 'Saved to favorites' : 'تم الحفظ في المفضلة ⭐'));
+      return next;
+    });
+  };
 
-    const filteredSunnahs = useMemo(() => {
-        let result = SUNNAHS;
-        if (activeCategory !== 'all') {
-            result = result.filter(s => s.category === activeCategory);
-        }
-        if (searchQuery) {
-            result = result.filter(s => 
-                s.title.includes(searchQuery) ||
-                s.hadith.includes(searchQuery) ||
-                s.method.includes(searchQuery) ||
-                s.virtue.includes(searchQuery)
-            );
-        }
-        return result;
-    }, [activeCategory, searchQuery]);
+  const handleCopyHadith = (text: string, title: string) => {
+    const textToCopy = `✨ سنة نبوية شريفة: [ ${title} ] ✨\n\nالحديث الشريف:\n"${text}"\n\nتطبيق آجر 💚`;
+    navigator.clipboard.writeText(textToCopy);
+    if ('vibrate' in navigator) navigator.vibrate(10);
+    showToast(isEnglish ? 'Hadith text copied' : 'تم نسخ الحديث الشريف بنجاح! 📋✨');
+  };
 
-    const getCategoryIcon = (catId: string) => {
-        return SUNNAH_CATEGORIES.find(c => c.id === catId)?.icon || '✨';
-    };
+  const handleShareSunnah = (sunnah: Sunnah, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if ('vibrate' in navigator) navigator.vibrate(8);
+    setShareCardData({
+      type: 'sunnah',
+      title: sunnah.title,
+      subtitle: isEnglish ? 'Prophetic Sunnah & Daily Etiquette' : 'سنة نبوية شريفة • إحياء السنن',
+      content: sunnah.hadith,
+      translation: `${isEnglish ? 'Method of application' : 'طريقة التطبيق'}:\n${sunnah.method}\n\n${isEnglish ? 'Virtue & Reward' : 'فضلها وثوابها'}:\n${sunnah.virtue}`,
+      source: sunnah.narrator,
+      badge: isEnglish ? 'Prophetic Sunnah' : 'سنة نبوية',
+    });
+    setIsCardShareOpen(true);
+  };
 
-    const isDailyChallengeCompleted = practicedSunnahs.includes(dailySunnah.id);
+  const filteredSunnahs = useMemo(() => {
+    let result = SUNNAHS;
+    if (activeCategory === 'bookmarks') {
+      result = result.filter(s => bookmarks.includes(s.id));
+    } else if (activeCategory !== 'all') {
+      result = result.filter(s => s.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const query = searchQuery.trim().toLowerCase();
+      result = result.filter(s => 
+        s.title.toLowerCase().includes(query) ||
+        s.hadith.toLowerCase().includes(query) ||
+        s.method.toLowerCase().includes(query) ||
+        s.virtue.toLowerCase().includes(query)
+      );
+    }
+    return result;
+  }, [activeCategory, bookmarks, searchQuery]);
 
-    return (
-        <div className="flex flex-col h-full overflow-y-auto custom-scroll w-full bg-transparent relative overflow-hidden rtl font-sans pb-32">
-            <BackButton onClick={selectedSunnah ? () => setSelectedSunnah(null) : onBack} />
-            
-            {/* Elegant Islamic Geometric background pattern overlay */}
-            <div className="fixed inset-0 pointer-events-none z-0">
-                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/arabesque.png')] opacity-[0.015] mix-blend-overlay" />
-                <div className="absolute top-10 left-5 w-[70vw] h-[70vw] bg-emerald-500/3 rounded-full blur-[130px] pointer-events-none" />
-                <div className="absolute bottom-10 right-5 w-[70vw] h-[70vw] bg-amber-500/2 rounded-full blur-[130px] pointer-events-none" />
+  const getCategoryIcon = (catId: string) => {
+    return SUNNAH_CATEGORIES.find(c => c.id === catId)?.icon || '✨';
+  };
+
+  const isDailyChallengeCompleted = practicedSunnahs.includes(dailySunnah.id);
+  const progressPercent = Math.round((practicedSunnahs.length / SUNNAHS.length) * 100);
+
+  return (
+    <div 
+      className="flex flex-col min-h-screen pb-36 pt-2 px-3.5 sm:px-6 max-w-4xl mx-auto w-full select-none bg-[#f8fafd] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] font-sans transition-colors relative"
+      dir={isEnglish ? 'ltr' : 'rtl'}
+    >
+      {/* 🌟 Floating Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.95 }}
+            className="fixed top-6 left-1/2 -translate-x-1/2 z-[300] bg-[#1f1f1f]/95 dark:bg-white/95 text-white dark:text-[#1f1f1f] px-4 py-2 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-white/20 dark:border-black/10 backdrop-blur-md"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>{toast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 🌟 1. TOP APP BAR */}
+      <header className="w-full flex items-center justify-between gap-3 pt-2 pb-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={selectedSunnah ? () => setSelectedSunnah(null) : onBack}
+            className="w-10 h-10 rounded-full flex items-center justify-center bg-[#f0f4f9] hover:bg-[#e4ecf7] dark:bg-[#1e1f24] dark:hover:bg-[#282a33] text-[#444746] dark:text-[#c4c7c5] transition-colors cursor-pointer active:scale-95 border border-slate-200/60 dark:border-white/[0.04] shadow-2xs"
+            aria-label="Back"
+          >
+            <ArrowRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+          </button>
+          
+          <div className="flex flex-col text-start">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1f1f1f] dark:text-[#e3e3e3]">
+                {selectedSunnah ? selectedSunnah.title : (isEnglish ? 'Prophetic Sunnahs & Etiquettes' : 'السنن والآداب النبوية')}
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff]">
+                {toArabicNumerals(practicedSunnahs.length)} / {toArabicNumerals(SUNNAHS.length)}
+              </span>
+            </div>
+            <p className="text-xs font-medium text-[#747775] dark:text-[#8e918f] mt-0.5">
+              {isEnglish ? 'Revive neglected prophetic sunnahs in daily life' : 'دليل إحياء السنن المهجورة والآداب المحمدية العطرة'}
+            </p>
+          </div>
+        </div>
+
+        {/* Practice Progress Pill */}
+        <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.04]">
+          <span className="text-xs font-bold text-[#0b57d0] dark:text-[#a8c7fa]">
+            {toArabicNumerals(progressPercent)}%
+          </span>
+          <div className="w-12 h-2 bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-[#0b57d0] dark:bg-[#a8c7fa] rounded-full transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* 🌟 2. MAIN CONTENT: DETAIL OR CATALOG */}
+      <AnimatePresence mode="wait">
+        {selectedSunnah ? (
+          /* 🌟 2.1 DETAILED SUNNAH VIEW */
+          <motion.div
+            key="sunnah-detail-view"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -14 }}
+            transition={M3_SPRINGS.expressiveSpatial}
+            className="space-y-4 pt-1"
+          >
+            {/* Category & Status Card */}
+            <div className="p-5 sm:p-6 rounded-[28px] bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.05] shadow-2xs text-start space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">
+                    {getCategoryIcon(selectedSunnah.category)}
+                  </span>
+                  <span className="text-xs font-bold text-[#0b57d0] dark:text-[#a8c7fa]">
+                    {SUNNAH_CATEGORIES.find(c => c.id === selectedSunnah.category)?.name}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => toggleBookmark(selectedSunnah.id)}
+                    className={`p-2 rounded-full transition-colors cursor-pointer ${
+                      bookmarks.includes(selectedSunnah.id) ? 'text-amber-500 bg-amber-500/15' : 'text-[#747775] dark:text-[#8e918f] hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    <Bookmark className="w-4 h-4" fill={bookmarks.includes(selectedSunnah.id) ? "currentColor" : "none"} />
+                  </button>
+                  <button
+                    onClick={() => handleShareSunnah(selectedSunnah)}
+                    className="p-2 rounded-full text-[#747775] dark:text-[#8e918f] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-black font-amiri text-[#1f1f1f] dark:text-[#e3e3e3]">
+                {selectedSunnah.title}
+              </h2>
             </div>
 
-            <AnimatePresence mode="wait">
-                {selectedSunnah ? (
+            {/* Hadith Quote Card */}
+            <div className="p-5 sm:p-6 rounded-[28px] bg-[#e8f5e9] dark:bg-[#0b2912]/30 border border-[#c8e6c9] dark:border-[#1b5e20]/40 text-start space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#1b5e20] dark:text-[#a5d6a7] flex items-center gap-1.5">
+                  <Quote className="w-4 h-4" />
+                  <span>{isEnglish ? 'Noble Hadith' : 'نص الحديث الشريف'}</span>
+                </span>
+                <span className="text-[11px] font-medium text-[#747775] dark:text-[#8e918f] bg-black/5 dark:bg-white/10 px-2.5 py-0.5 rounded-full">
+                  {selectedSunnah.narrator}
+                </span>
+              </div>
+
+              <p className="font-amiri text-lg sm:text-xl font-bold text-[#1f1f1f] dark:text-[#e3e3e3] leading-loose">
+                « {selectedSunnah.hadith} »
+              </p>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  onClick={() => handleCopyHadith(selectedSunnah.hadith, selectedSunnah.title)}
+                  className="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1e1f24] text-[#1f1f1f] dark:text-[#e3e3e3] border border-slate-200/60 dark:border-white/[0.08] text-xs font-bold flex items-center gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer active:scale-95"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{isEnglish ? 'Copy Hadith' : 'نسخ الحديث'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* How to Practice Card */}
+            <div className="p-5 rounded-[26px] bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.05] text-start space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                <Info className="w-4 h-4" />
+                <span>{isEnglish ? 'How to practice in daily life:' : 'طريقة التطبيق والعمل بها:'}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#444746] dark:text-[#c4c7c5] font-medium leading-relaxed font-sans">
+                {selectedSunnah.method}
+              </p>
+            </div>
+
+            {/* Virtue & Reward Card */}
+            <div className="p-5 rounded-[26px] bg-[#f0f4f9] dark:bg-[#1e1f24] border border-slate-200/60 dark:border-white/[0.05] text-start space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#0b57d0] dark:text-[#a8c7fa]">
+                <Star className="w-4 h-4" />
+                <span>{isEnglish ? 'Virtue & Spiritual Reward:' : 'الفضل والأثر الإيماني:'}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#444746] dark:text-[#c4c7c5] font-medium leading-relaxed font-sans">
+                {selectedSunnah.virtue}
+              </p>
+            </div>
+
+            {/* Action Bar */}
+            <div className="pt-2 flex items-center gap-3">
+              <button
+                onClick={(e) => handleMarkPracticed(e)}
+                className={`flex-1 py-3.5 rounded-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs active:scale-95 ${
+                  practicedSunnahs.includes(selectedSunnah.id)
+                    ? 'bg-[#10b981] text-white'
+                    : 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49]'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {practicedSunnahs.includes(selectedSunnah.id)
+                    ? (isEnglish ? 'Practiced today ✓' : 'تم إحياء السنة اليوم بنجاح ✓')
+                    : (isEnglish ? 'Mark as Practiced' : 'تسجيل إحياء هذه السنة')}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setSelectedSunnah(null)}
+                className="px-5 py-3.5 rounded-full bg-black/5 dark:bg-white/10 text-[#1f1f1f] dark:text-[#e3e3e3] font-bold text-xs cursor-pointer active:scale-95"
+              >
+                {isEnglish ? 'Back' : 'الرجوع'}
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          /* 🌟 2.2 CATALOG LIST VIEW */
+          <motion.div
+            key="catalog-view"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="space-y-4"
+          >
+            {/* 🌟 HERO: DAILY SUNNAH CHALLENGE */}
+            <motion.div
+              layout
+              transition={M3_SPRINGS.expressiveSpatial}
+              onClick={() => setSelectedSunnah(dailySunnah)}
+              className="w-full rounded-[28px] p-5 sm:p-6 bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] border border-slate-200/60 dark:border-white/[0.05] shadow-2xs text-start space-y-3 cursor-pointer transition-all relative overflow-hidden"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0b57d0] dark:text-[#a8c7fa] bg-[#c2e7ff] dark:bg-[#004a77] px-2.5 py-0.5 rounded-full inline-block">
+                  {isEnglish ? 'Daily Sunnah Challenge' : 'سنة اليوم المقترحة ✨'}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleMarkPracticed(e, dailySunnah.id)}
+                  className={`h-8 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    isDailyChallengeCompleted
+                      ? 'bg-[#10b981] text-white'
+                      : 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{isDailyChallengeCompleted ? (isEnglish ? 'Done' : 'أُحييت') : (isEnglish ? 'Practice' : 'إحياء')}</span>
+                </button>
+              </div>
+
+              <div>
+                <h3 className="text-lg sm:text-xl font-black font-amiri text-[#1f1f1f] dark:text-[#e3e3e3]">
+                  {dailySunnah.title}
+                </h3>
+                <p className="text-xs text-[#444746] dark:text-[#c4c7c5] font-medium mt-1 line-clamp-2 leading-relaxed">
+                  « {dailySunnah.hadith} »
+                </p>
+              </div>
+            </motion.div>
+
+            {/* 🌟 UNIFIED SEARCH BAR */}
+            <AppSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={isEnglish ? 'Search sunnahs, hadiths, or etiquettes...' : 'ابحث في السنن، الأحاديث، أو الآداب النبوية...'}
+              size="sm"
+              themeStyle={settings?.appStyle}
+            />
+
+            {/* 🌟 FILTER CHIPS */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              <button
+                onClick={() => {
+                  if ('vibrate' in navigator) navigator.vibrate(8);
+                  setActiveCategory('all');
+                }}
+                className={`h-9 px-4 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                  activeCategory === 'all'
+                    ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] shadow-2xs'
+                    : 'bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] text-[#444746] dark:text-[#c4c7c5] border border-slate-200/60 dark:border-white/[0.04]'
+                }`}
+              >
+                {isEnglish ? 'All Sunnahs' : 'جميع السنن'} ({toArabicNumerals(SUNNAHS.length)})
+              </button>
+
+              <button
+                onClick={() => {
+                  if ('vibrate' in navigator) navigator.vibrate(8);
+                  setActiveCategory('bookmarks');
+                }}
+                className={`h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                  activeCategory === 'bookmarks'
+                    ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] shadow-2xs'
+                    : 'bg-[#f0f4f9] dark:bg-[#1e1f24] text-[#444746] dark:text-[#c4c7c5] border border-slate-200/60 dark:border-white/[0.04]'
+                }`}
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                <span>{isEnglish ? 'Favorites' : 'المفضلة'} ({toArabicNumerals(bookmarks.length)})</span>
+              </button>
+
+              {SUNNAH_CATEGORIES.map(cat => {
+                const isActive = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      if ('vibrate' in navigator) navigator.vibrate(8);
+                      setActiveCategory(cat.id);
+                    }}
+                    className={`h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                      isActive
+                        ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] shadow-2xs'
+                        : 'bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] text-[#444746] dark:text-[#c4c7c5] border border-slate-200/60 dark:border-white/[0.04]'
+                    }`}
+                  >
+                    <span>{cat.icon}</span>
+                    <span>{cat.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* 🌟 SUNNAHS GRID (M3 TONAL CARDS) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
+              <AnimatePresence mode="popLayout">
+                {filteredSunnahs.map(sunnah => {
+                  const isPracticed = practicedSunnahs.includes(sunnah.id);
+                  const isBookmarked = bookmarks.includes(sunnah.id);
+
+                  return (
                     <motion.div
-                        key="sunnah-detail"
-                        initial={{ opacity: 0, y: 15 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -15 }}
-                        transition={{ type: 'spring', damping: 25, stiffness: 180 }}
-                        className="absolute inset-0 z-40 bg-transparent flex flex-col h-full overflow-y-auto custom-scroll px-4 md:px-6 pt-20"
+                      key={sunnah.id}
+                      layout
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={M3_SPRINGS.expressiveSpatial}
+                      onClick={() => setSelectedSunnah(sunnah)}
+                      className={`p-4 sm:p-5 rounded-[24px] border transition-all cursor-pointer text-start space-y-3 flex flex-col justify-between ${
+                        isPracticed
+                          ? 'bg-[#e8f5e9] dark:bg-[#0b2912]/30 border-[#c8e6c9] dark:border-[#1b5e20]/40 shadow-2xs'
+                          : 'bg-[#f0f4f9] dark:bg-[#1e1f24] hover:bg-[#e4ecf7] dark:hover:bg-[#282a33] border-slate-200/60 dark:border-white/[0.05] shadow-2xs'
+                      }`}
                     >
-                        <div className="flex flex-col gap-5 w-full max-w-[500px] mx-auto pb-12">
-                            
-                            {/* Navigation Header */}
-                            <div className="flex items-center justify-between w-full pb-1">
-                                <motion.button 
-                                    whileTap={{ scale: 0.95 }}
-                                    onClick={() => setSelectedSunnah(null)}
-                                    className="px-3.5 py-2 rounded-2xl bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl border border-[var(--card-border)] hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-gray-900 dark:hover:text-white transition-all text-[var(--card-text-muted)] text-xs flex items-center gap-1.5 cursor-pointer"
-                                >
-                                    <ChevronRight size={14} />
-                                    <span>الموسوعة</span>
-                                </motion.button>
-                                
-                                <div className="px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black flex items-center gap-1.5 shadow-sm">
-                                    <span className="text-sm">{getCategoryIcon(selectedSunnah.category)}</span>
-                                    <span>{SUNNAH_CATEGORIES.find(c => c.id === selectedSunnah.category)?.name}</span>
-                                </div>
-                            </div>
+                      {/* Top: Icon + Title + Actions */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#0b57d0] dark:text-[#a8c7fa] flex items-center gap-1.5">
+                            <span>{getCategoryIcon(sunnah.category)}</span>
+                            <span>{SUNNAH_CATEGORIES.find(c => c.id === sunnah.category)?.name}</span>
+                          </span>
 
-                            {/* Main Title Badge */}
-                            <div className="text-right py-1">
-                                <span className="text-[10px] uppercase tracking-widest font-black text-emerald-400/80 mb-2 block">إحياء السنن والآداب</span>
-                                <h1 className="text-3xl font-black text-[var(--card-text)] font-amiri leading-tight">
-                                    {selectedSunnah.title}
-                                </h1>
-                                <div className="w-16 h-1 bg-gradient-to-l from-emerald-500 to-transparent rounded-full mt-3" />
-                            </div>
-
-                            {/* Hadith Block - Beautifully Framed Quote */}
-                            <div className="rounded-3xl bg-gradient-to-b from-white/[0.02] to-transparent border border-[var(--card-border)] p-6 relative overflow-hidden shadow-xl">
-                                <span className="absolute top-4 left-4 text-emerald-500/10">
-                                    <Quote size={80} className="rotate-180" />
-                                </span>
-                                
-                                <div className="text-right relative z-10 flex flex-col">
-                                    <span className="text-[9px] font-black text-emerald-400/50 uppercase tracking-widest block mb-4">الحديث والمرويات النبوية</span>
-                                    <p className="text-xl md:text-2xl font-bold font-amiri text-[var(--card-text)] leading-loose pb-6 text-justify">
-                                        "{selectedSunnah.hadith}"
-                                    </p>
-                                    <div className="flex justify-between items-center border-t border-[var(--card-border)] pt-4">
-                                        <span className="text-xs text-[var(--card-text-muted)] font-bold font-amiri">المصدر: {selectedSunnah.narrator}</span>
-                                        <div className="flex gap-2">
-                                            <motion.button 
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={() => handleCopyHadith(selectedSunnah.hadith, selectedSunnah.title)}
-                                                className="w-9 h-9 rounded-xl bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl hover:bg-gray-50 dark:hover:bg-zinc-800 text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors border border-[var(--card-border)] cursor-pointer"
-                                                title="نسخ الحديث"
-                                            >
-                                                <Copy size={13} />
-                                            </motion.button>
-                                            <motion.button 
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={() => handleShareSunnah(selectedSunnah)}
-                                                className="w-9 h-9 rounded-xl bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl hover:bg-gray-50 dark:hover:bg-zinc-800 text-[var(--card-text-muted)] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors border border-[var(--card-border)] cursor-pointer"
-                                                title="مشاركة السنة"
-                                            >
-                                                <Share2 size={13} />
-                                            </motion.button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Practical Application */}
-                            <div className="rounded-3xl bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl border border-[var(--card-border)] p-6 text-right shadow-lg">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shadow-inner">
-                                        <Info size={14} />
-                                    </div>
-                                    <h3 className="text-sm font-black text-[var(--card-text-muted)]">كيف تطبق هذه السنة في يومك؟</h3>
-                                </div>
-                                <p className="text-xs md:text-sm text-[var(--card-text-muted)] leading-relaxed font-bold">
-                                    {selectedSunnah.method}
-                                </p>
-                            </div>
-
-                            {/* Spiritual Virtue */}
-                            <div className="rounded-3xl bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl border border-[var(--card-border)] p-6 text-right shadow-lg">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shadow-inner">
-                                        <Star size={14} />
-                                    </div>
-                                    <h3 className="text-sm font-black text-[var(--card-text-muted)]">فضل وثمرة تطبيق الأثر النبوي</h3>
-                                </div>
-                                <p className="text-xs md:text-sm text-[var(--card-text-muted)] leading-relaxed font-bold">
-                                    {selectedSunnah.virtue}
-                                </p>
-                            </div>
-
-                            {/* Bottom CTA Toggle Button */}
-                            <motion.button
-                                whileHover={{ scale: 1.01 }}
-                                whileTap={{ scale: 0.99 }}
-                                onClick={(e) => handleMarkPracticed(e)}
-                                className={`w-full py-4.5 rounded-3xl font-bold text-xs flex items-center justify-center gap-2.5 transition-all shadow-lg cursor-pointer select-none ${
-                                    practicedSunnahs.includes(selectedSunnah.id)
-                                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shadow-[inset_0_0_20px_rgba(16,185,129,0.05)]'
-                                    : 'bg-emerald-500 hover:bg-emerald-600 text-black shadow-[0_12px_24px_rgba(16,185,129,0.2)] font-black'
-                                }`}
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => handleShareSunnah(sunnah, e)}
+                              className="p-1.5 rounded-full text-[#747775] dark:text-[#8e918f] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                              title={isEnglish ? 'Share as Islamic Card' : 'مشاركة كبطاقة مصممة'}
                             >
-                                {practicedSunnahs.includes(selectedSunnah.id) ? (
-                                    <>
-                                        <CheckCircle2 size={16} className="text-emerald-400" />
-                                        <span>تم إحياء هذه السنة بنجاح، يتقبل الله 🌱💫</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Sparkles size={16} />
-                                        <span>نويت وعقدت العزم على تطبيقها الآن</span>
-                                    </>
-                                )}
-                            </motion.button>
-
-                        </div>
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="sunnah-list"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="flex flex-col h-full overflow-y-auto custom-scroll overflow-y-auto custom-scroll px-4 md:px-6 pt-20"
-                    >
-                        {/* Title Section */}
-                        <div className="flex items-center justify-between mb-6 max-w-[500px] mx-auto w-full">
-                            <div className="text-right">
-                                <h1 className="text-3xl font-black text-[var(--card-text)] font-amiri leading-none">إحياء السنن</h1>
-                                <span className="text-[9px] font-black tracking-wider uppercase text-emerald-400 mt-2.5 block">السنن النبوية المهجورة والمتروكة</span>
-                            </div>
-                            
-                            <div className="flex flex-col items-center bg-emerald-500/[0.04] border border-emerald-500/15 rounded-2xl py-2 px-3.5 shadow-inner">
-                                <span className="text-[9px] font-black text-emerald-400/70 font-sans tracking-wide">سننك المحيية</span>
-                                <span className="text-lg font-black text-[var(--card-text)] font-mono mt-0.5">{toArabicNumerals(practicedSunnahs.length)} / {toArabicNumerals(SUNNAHS.length)}</span>
-                            </div>
+                              <Share2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => toggleBookmark(sunnah.id, e)}
+                              className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                                isBookmarked ? 'text-amber-500 bg-amber-500/15' : 'text-[#747775] dark:text-[#8e918f] hover:bg-black/5 dark:hover:bg-white/5'
+                              }`}
+                            >
+                              <Bookmark className="w-3.5 h-3.5" fill={isBookmarked ? "currentColor" : "none"} />
+                            </button>
+                          </div>
                         </div>
 
-                        {/* Top Mastery Challenge Widget Card */}
-                        <motion.div 
-                            initial={{ scale: 0.98, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="mb-6 rounded-3xl p-5.5 border border-amber-500/10 bg-gradient-to-l from-amber-500/[0.02] to-transparent relative overflow-hidden text-right max-w-[500px] mx-auto w-full shadow-lg"
+                        <h4 className="text-base sm:text-lg font-black font-amiri text-[#1f1f1f] dark:text-[#e3e3e3] leading-snug break-words">
+                          {sunnah.title}
+                        </h4>
+
+                        <p className="text-xs text-[#747775] dark:text-[#8e918f] leading-relaxed break-words">
+                          « {sunnah.hadith} »
+                        </p>
+                      </div>
+
+                      {/* Bottom Action */}
+                      <div className="pt-2 border-t border-slate-200/50 dark:border-white/[0.04] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => handleMarkPracticed(e, sunnah.id)}
+                          className={`h-8 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs ${
+                            isPracticed
+                              ? 'bg-[#10b981] text-white'
+                              : 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49]'
+                          }`}
                         >
-                            <div className="absolute top-0 left-0 w-32 h-full bg-gradient-to-r from-amber-500/[0.02] to-transparent pointer-events-none" />
-                            <div className="absolute top-[-30px] left-[-30px] w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{isPracticed ? (isEnglish ? 'Practiced' : 'أُحييت') : (isEnglish ? 'Practice' : 'إحياء')}</span>
+                        </button>
 
-                            <div className="flex items-center gap-2 text-amber-400 mb-2 text-[10px] font-black uppercase tracking-wide">
-                                <Award size={13} className="text-amber-500 animate-pulse" />
-                                <span>تحدي السنة النبوية لليوم</span>
-                            </div>
-
-                            <h3 className="text-lg font-black font-amiri text-[var(--card-text)] mb-2 leading-tight">{dailySunnah.title}</h3>
-                            <p className="text-xs text-[var(--card-text-muted)] font-amiri line-clamp-2 leading-relaxed mb-4.5">
-                                "{dailySunnah.hadith}"
-                            </p>
-
-                            <div className="flex items-center gap-3 justify-between border-t border-[var(--card-border)] pt-4">
-                                <button 
-                                    onClick={() => setSelectedSunnah(dailySunnah)}
-                                    className="text-[10px] font-black text-amber-450 flex items-center gap-1 hover:underline cursor-pointer"
-                                >
-                                    <span>تفاصيل السنة والفضل</span>
-                                    <ChevronLeft size={11} />
-                                </button>
-
-                                <motion.button 
-                                    whileTap={{ scale: 0.95 }}
-                                    onClick={(e) => handleMarkPracticed(e, dailySunnah.id)}
-                                    className={`px-4 py-2 rounded-xl text-[10px] font-black flex items-center gap-1.5 transition-all cursor-pointer ${isDailyChallengeCompleted ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400' : 'bg-amber-500 hover:bg-amber-600 text-black font-black shadow-lg shadow-amber-500/10'}`}
-                                >
-                                    {isDailyChallengeCompleted ? <Check size={11} strokeWidth={3} /> : <CheckCircle2 size={11} />}
-                                    <span>{isDailyChallengeCompleted ? 'تم إحياؤها!' : 'طبّقتها اليوم'}</span>
-                                </motion.button>
-                            </div>
-                        </motion.div>
-
-                        {/* Search Bar Block */}
-                        <FinderSearch 
-                            value={searchQuery}
-                            onChange={setSearchQuery}
-                            placeholder="ابحث في الموسوعة الشريفة للسنن والآداب..."
-                        />
-
-                        {/* Categories List Horizontal Menu */}
-                        <div className="flex overflow-x-auto no-scrollbar gap-2.5 mb-6 max-w-[500px] mx-auto w-full px-1" dir="rtl">
-                            <motion.button
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() => setActiveCategory('all')}
-                                className={`px-5 py-3 rounded-2xl text-[11px] font-black transition-all border uppercase tracking-wider cursor-pointer whitespace-nowrap shrink-0 ${activeCategory === 'all' ? 'bg-emerald-500 text-white border-emerald-500 shadow-[0_4px_15px_rgba(16,185,129,0.3)]' : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)] shadow-sm'}`}
-                            >
-                                كافة السنن ({toArabicNumerals(SUNNAHS.length)})
-                            </motion.button>
-                            {SUNNAH_CATEGORIES.map(category => {
-                                const countInCat = SUNNAHS.filter(s => s.category === category.id).length;
-                                return (
-                                    <motion.button
-                                        key={category.id}
-                                        whileTap={{ scale: 0.95 }}
-                                        onClick={() => {
-                                            setActiveCategory(category.id);
-                                            logActivity(profile, setProfile, {
-                                                type: 'action',
-                                                target: 'فلتر السنن',
-                                                detail: `عرض سنن قسم: ${category.name}`
-                                            });
-                                        }}
-                                        className={`px-5 py-3 rounded-2xl text-[11px] font-black transition-all flex items-center gap-2 border cursor-pointer whitespace-nowrap shrink-0 ${
-                                            activeCategory === category.id 
-                                                ? 'bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-sm' 
-                                                : 'bg-[var(--card-bg)] border-[var(--card-border)] text-[var(--card-text-muted)] shadow-sm hover:bg-gray-50 dark:hover:bg-zinc-800'
-                                        }`}
-                                    >
-                                        <span className="text-sm">{category.icon}</span>
-                                        <span>{category.name}</span>
-                                        <span className="text-[10px] opacity-50 font-mono pr-1">({toArabicNumerals(countInCat)})</span>
-                                    </motion.button>
-                                );
-                            })}
-                        </div>
-
-                        {/* List items representation */}
-                        <div className="flex flex-col gap-4 max-w-[500px] mx-auto w-full">
-                            <AnimatePresence mode="popLayout">
-                                {filteredSunnahs.map((sunnah, index) => {
-                                    const isPracticed = practicedSunnahs.includes(sunnah.id);
-                                    return (
-                                        <motion.div
-                                            key={sunnah.id}
-                                            layout
-                                            initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                                            transition={{ delay: index > 10 ? 0 : index * 0.04, type: "spring", stiffness: 200, damping: 20 }}
-                                            onClick={() => {
-                                                setSelectedSunnah(sunnah);
-                                                logActivity(profile, setProfile, {
-                                                    type: 'navigate',
-                                                    target: 'دليل السنن',
-                                                    detail: `عرض تفاصيل سنة: ${sunnah.title}`
-                                                });
-                                            }}
-                                            className={`p-4 rounded-[28px] border text-right cursor-pointer transition-all duration-300 flex items-center gap-4 group relative overflow-hidden active:scale-[0.98] ${isPracticed ? 'bg-emerald-50/50 dark:bg-emerald-500/5 border-emerald-500/30 shadow-[0_4px_24px_rgba(16,185,129,0.06)]' : 'bg-[var(--card-bg)] border-[var(--card-border)] hover:shadow-md'}`}
-                                        >
-                                            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                                            
-                                            {/* Category visual and status layout */}
-                                            <div className={`w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-2xl border transition-all duration-300 ${isPracticed ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-200 dark:border-emerald-500/30' : 'bg-[var(--card-bg)]/80 hover:bg-[var(--card-bg)] border-gray-100 dark:border-zinc-700 shadow-sm'}`}>
-                                                {getCategoryIcon(sunnah.category)}
-                                            </div>
-
-                                            {/* Text Block content */}
-                                            <div className="flex-1 min-w-0 pr-1 flex flex-col justify-center">
-                                                <div className="flex items-center justify-between gap-2 mb-1.5">
-                                                    <h3 className="font-black font-amiri text-lg text-[var(--card-text)] group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors truncate">{sunnah.title}</h3>
-                                                    {isPracticed && (
-                                                        <span className="text-[9px] shrink-0 font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider font-sans shadow-sm">محيية</span>
-                                                    )}
-                                                </div>
-                                                <p className="text-xs text-[var(--card-text-muted)] font-amiri line-clamp-1 leading-snug truncate pr-0.5 transition-colors">
-                                                    "{sunnah.hadith}"
-                                                </p>
-                                            </div>
-
-                                            {/* Swipe actionable state trigger */}
-                                            <motion.button 
-                                                whileTap={{ scale: 0.8 }}
-                                                onClick={(e) => handleMarkPracticed(e, sunnah.id)}
-                                                className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all cursor-pointer outline-none shadow-sm ${isPracticed ? 'bg-emerald-500 border-emerald-500 text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)]' : 'bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-400 hover:text-emerald-400 hover:border-emerald-400'}`}
-                                            >
-                                                <Check size={18} className={isPracticed ? 'stroke-[3.5]' : 'stroke-[2.5]'} />
-                                            </motion.button>
-                                        </motion.div>
-                                    );
-                                })}
-                            </AnimatePresence>
-                            
-                            {filteredSunnahs.length === 0 && (
-                                <motion.div 
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className="py-16 text-center border border-[var(--card-border)] bg-white/70 dark:bg-zinc-900/70 backdrop-blur-3xl rounded-3xl p-6 shadow-snug"
-                                >
-                                    <BookOpen className="w-9 h-9 text-[var(--card-text-muted)] mx-auto mb-3.5 animate-pulse" />
-                                    <p className="text-xs font-black text-[var(--card-text-muted)]">لا توجد سنن نبوية مطابقة لبحثك</p>
-                                    <p className="text-[10px] text-[var(--card-text-muted)] mt-1 font-sans">جرّب البحث بكلمة مفتاحية مختلفة للموسوعة الشريفة</p>
-                                </motion.div>
-                            )}
-                        </div>
-
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Custom Interactive Float Toast Component */}
-            <AnimatePresence>
-                {toast && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 15, scale: 0.95 }}
-                        className="fixed bottom-24 inset-x-0 mx-auto z-50 bg-[#0c111d]/95  border border-emerald-500/15 p-3.5 px-4.5 rounded-2xl flex items-center gap-3 shadow-[0_20px_50px_rgba(0,0,0,0.6),0_0_20px_rgba(16,185,129,0.05)] w-[88%] max-w-[420px] ring-1 ring-emerald-500/10 text-right justify-start"
-                        dir="rtl"
-                    >
-                        <div className="w-7 h-7 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-                            <CheckCircle2 size={15} />
-                        </div>
-                        <span className="text-[10px] font-black text-[var(--card-text-muted)] leading-normal font-sans">
-                            {toast}
+                        <span className="text-[11px] font-bold text-[#747775] dark:text-[#8e918f] flex items-center gap-0.5">
+                          <span>{isEnglish ? 'Details' : 'التفاصيل'}</span>
+                          <ArrowRight className="w-3 h-3 rtl:rotate-180" />
                         </span>
+                      </div>
                     </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
-    );
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Islamic Card Share Modal */}
+      <CardShareModal
+        isOpen={isCardShareOpen}
+        onClose={() => setIsCardShareOpen(false)}
+        data={shareCardData}
+        isEnglish={isEnglish}
+      />
+    </div>
+  );
 };
 
 export default SunnahGuideTab;

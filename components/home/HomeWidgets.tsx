@@ -127,76 +127,80 @@ export const NextPrayerHero: React.FC<{ prayerTimes: PrayerTimes | null, setting
     const activeAccentColor = settings.primaryColor || '#10b981'; // Emerald Default
 
     return (
-        <div className="relative w-full rounded-[2rem] overflow-hidden p-6 flex flex-col group border border-[var(--card-border)] shadow-sm bg-white dark:bg-[#0f0f0f] text-right font-sans">
-            {/* Soft Ambient Glow */}
-            <div className="absolute top-0 right-0 w-48 h-48 rounded-full blur-[80px] pointer-events-none opacity-20 dark:opacity-10 transition-colors"
-                 style={{ backgroundColor: activeAccentColor }}
+        <div className="relative w-full rounded-[2.2rem] overflow-hidden p-5 sm:p-6 flex flex-col group border border-amber-500/20 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.6)] bg-gradient-to-b from-[#12151c]/95 to-[#0b0d13]/98 text-right font-sans">
+            {/* Soft Ambient Gold/Emerald Radial Lighting */}
+            <div 
+                className="absolute -top-10 -right-10 w-48 h-48 rounded-full blur-[70px] pointer-events-none opacity-25"
+                style={{ backgroundColor: activeAccentColor }}
             />
-            
-            <div className="flex justify-between items-start mb-6 relative z-10 w-full flex-row-reverse">
+
+            {/* Header: Next Prayer Info & Icon */}
+            <div className="flex justify-between items-center mb-5 relative z-10 w-full flex-row-reverse">
                 <div className="text-right">
-                    <span className="text-[10px] text-[var(--card-text-muted)] font-bold tracking-widest uppercase">{t('next_prayer')}</span>
-                    <h2 className="text-3xl font-black text-[var(--card-text)] mt-1 font-amiri tracking-tight">{nextPrayer.name}</h2>
+                    <span className="text-[10px] text-amber-400 font-extrabold tracking-widest uppercase bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+                        {t('next_prayer')}
+                    </span>
+                    <h2 className="text-3xl font-black text-white mt-1.5 font-amiri tracking-tight">
+                        الصلاة القادمة: {nextPrayer.name}
+                    </h2>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-[var(--card-bg)]/80 hover:bg-[var(--card-bg)]/50 border border-[var(--card-border)] flex items-center justify-center transition-colors shadow-sm"
-                     style={{ color: activeAccentColor }}
+                <div 
+                    className="w-13 h-13 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shadow-lg shadow-amber-500/10"
+                    style={{ color: activeAccentColor }}
                 >
                     {nextPrayer.icon}
                 </div>
             </div>
 
-            <div className="flex flex-row-reverse items-center justify-start gap-3 mb-8 relative z-10">
-                <div className="flex items-center gap-1.5 font-mono text-4xl font-black" style={{ color: activeAccentColor }}>
-                    <span>{formatNumber(hours)}</span>
-                    <span className="animate-pulse text-gray-300 dark:text-zinc-700">:</span>
+            {/* Live Countdown Display */}
+            <div className="flex flex-row-reverse items-center justify-between p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] mb-5 relative z-10 backdrop-blur-md">
+                <div className="flex items-center gap-2 font-mono text-3xl sm:text-4xl font-black text-amber-400" dir="ltr">
+                    <span>{formatNumber(hours.toString().padStart(2, '0'))}</span>
+                    <span className="animate-pulse text-amber-500/50">:</span>
                     <span>{formatNumber(minutes.toString().padStart(2, '0'))}</span>
+                    <span className="animate-pulse text-amber-500/50">:</span>
+                    <span className="text-2xl text-amber-300">{formatNumber(seconds.toString().padStart(2, '0'))}</span>
                 </div>
-                <div className="flex flex-col items-start gap-1 justify-center mt-1 text-right">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-[var(--card-text-muted)]">
-                        {formatNumber(seconds.toString().padStart(2, '0'))} ثانية
+                <div className="flex flex-col items-end text-right">
+                    <span className="text-[11px] font-black text-zinc-300">
+                        أذان {nextPrayer.name}
                     </span>
-                    <span className="text-[10px] font-black text-[var(--card-text-muted)] uppercase tracking-widest bg-[var(--card-border)]/80 px-2 py-0.5 rounded-md">متبقي للأذان</span>
+                    <span className="text-[10px] text-zinc-400 font-bold mt-0.5">
+                        {format12Hour(nextPrayer.time, formatNumber)}
+                    </span>
                 </div>
             </div>
 
-            {/* Timelines and upcoming sequence */}
-            <div className="relative pt-6 border-t border-[var(--card-border)]/60 z-10 w-full">
-                 <div className="flex flex-row-reverse justify-between items-end w-full relative">
-                    {/* Background track line */}
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[2px] w-full bg-[var(--card-border)]/80 rounded-full z-0" />
-                    
+            {/* Prayer Schedule Timeline */}
+            <div className="relative pt-4 border-t border-white/10 z-10 w-full">
+                <div className="grid grid-cols-6 gap-1 w-full text-center">
                     {schedule.map((prayer, idx) => {
-                         const isNext = idx === nextPrayerIndex;
-                         const isPast = idx < nextPrayerIndex || (nextPrayerIndex === 0 && idx !== 0); // basic logic: if Next is Fajr(0), others are past (yesterday technically) or future (today). Let's refine.
-                         // Accurate past/future calculation based on time:
-                         const now = currentTime.getTime();
-                         const pTime = prayer.date.getTime();
-                         const _isPast = pTime < now;
+                        const isNext = idx === nextPrayerIndex;
+                        const nowMs = currentTime.getTime();
+                        const pMs = prayer.date.getTime();
+                        const isPast = pMs < nowMs;
 
-                         return (
-                             <div key={prayer.key} className="flex flex-col items-center gap-2 relative z-10 group/item">
-                                 <div className={`w-3 h-3 rounded-full flex items-center justify-center transition-all duration-500 ${
-                                     isNext 
-                                         ? 'w-4 h-4 shadow-[0_0_15px_rgba(var(--theme-accent-rgb),0.5)] border-2 border-white dark:border-zinc-900 animate-pulse' 
-                                         : _isPast ? 'bg-gray-300 dark:bg-zinc-700' : 'bg-gray-200 dark:bg-zinc-800'
-                                 }`}
-                                 style={{ backgroundColor: isNext ? activeAccentColor : undefined }}
-                                 />
-                                 
-                                 <span className={`text-[8px] font-bold transition-all ${
-                                     isNext ? 'text-[var(--card-text)] transform scale-110' : 'text-gray-400 dark:text-zinc-600'
-                                 }`}>
+                        return (
+                            <div 
+                                key={prayer.key} 
+                                className={`flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+                                    isNext 
+                                        ? 'bg-amber-500/20 border border-amber-400/40 text-amber-300 scale-105 shadow-md' 
+                                        : isPast 
+                                            ? 'opacity-40 text-zinc-500' 
+                                            : 'text-zinc-300 hover:bg-white/5'
+                                }`}
+                            >
+                                <span className="text-[8px] sm:text-[9.5px] font-bold block tracking-tighter leading-none whitespace-nowrap overflow-visible text-center w-full mb-1 font-sans">
                                     {prayer.name}
-                                 </span>
-                                 <span className={`text-[8px] font-mono transition-all ${
-                                     isNext ? 'text-gray-600 dark:text-zinc-300 font-black' : 'text-gray-300 dark:text-zinc-700'
-                                 }`}>
-                                     {format12Hour(prayer.time, formatNumber)}
-                                 </span>
-                             </div>
-                         );
+                                </span>
+                                <span className="text-[9px] font-mono font-bold block tracking-tighter">
+                                    {format12Hour(prayer.time, formatNumber)}
+                                </span>
+                            </div>
+                        );
                     })}
-                 </div>
+                </div>
             </div>
             
             {/* Subtle Texture */}
